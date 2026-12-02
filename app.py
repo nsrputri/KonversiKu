@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
-from konversiku import jobs_api, ops_api, registry, tools
+from konversiku import admin_api, jobs_api, ops_api, registry, tools
 from konversiku.common import ConversionError
 from konversiku.web import NO_STORE, PAGE_HEADERS, error
 
@@ -49,7 +49,7 @@ async def database_error(_request: Request, exc: psycopg.Error):
 
 @app.exception_handler(HTTPException)
 async def http_error(_request: Request, exc: HTTPException):
-    return error(exc.status_code, str(exc.detail))
+    return error(exc.status_code, str(exc.detail), exc.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -65,6 +65,21 @@ def formats():
 @app.get("/")
 def home():
     return FileResponse(Path(__file__).with_name("index.html"), headers=PAGE_HEADERS)
+
+
+@app.get("/riwayat")
+def history():
+    return FileResponse(Path(__file__).with_name("riwayat.html"), headers=PAGE_HEADERS)
+
+
+@app.get("/site.css")
+def site_styles():
+    return FileResponse(Path(__file__).with_name("site.css"), media_type="text/css", headers=NO_STORE)
+
+
+@app.get("/jobs.js")
+def job_script():
+    return FileResponse(Path(__file__).with_name("jobs.js"), media_type="text/javascript", headers=NO_STORE)
 
 
 # Ikon situs (folder ikon/). Hanya nama di daftar ini yang disajikan, di root karena browser
@@ -94,6 +109,7 @@ for _name, _type in ICONS.items():
 
 app.include_router(jobs_api.router)
 app.include_router(ops_api.router)
+app.include_router(admin_api.router)
 
 if os.environ.get("KONVERSIKU_SYNC_ENDPOINT") == "1":
     from konversiku import sync_api

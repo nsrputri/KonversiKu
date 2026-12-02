@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin KonversiKu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="admin-page">
+<header>
+<a class="brand" href="/">Konversi<span>Ku</span>.</a>
+<nav aria-label="Halaman utama"><a href="/">Konversi</a><a href="/riwayat">Riwayat</a><a href="/admin/" aria-current="page">Admin</a></nav>
+</header>
+<main>
+<h1>Ringkasan konversi</h1>
+<section aria-labelledby="totalTitle">
+<h2 id="totalTitle">Total sepanjang waktu</h2>
+<dl class="admin-totals">
+  <div><dt>Berhasil</dt><dd>$total_success</dd></div>
+  <div><dt>Gagal</dt><dd>$total_failed</dd></div>
+</dl>
+</section>
+<section aria-labelledby="statusTitle">
+<h2 id="statusTitle">Status tugas yang masih tercatat</h2>
+<dl class="admin-status">
+  <div><dt>Menunggu</dt><dd>$queued</dd></div>
+  <div><dt>Diproses</dt><dd>$processing</dd></div>
+  <div><dt>Berhasil</dt><dd>$success</dd></div>
+  <div><dt>Gagal</dt><dd>$failed</dd></div>
+  <div><dt>Kedaluwarsa</dt><dd>$expired</dd></div>
+</dl>
+</section>
+</main>
+</body>
+</html>

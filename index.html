@@ -7,25 +7,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#a73e1e">
+<link rel="stylesheet" href="/site.css">
 <style>
-:root{--bg:#f5f2eb;--surface:#fffefa;--ink:#232b24;--muted:#596255;--accent:#a73e1e;--line:#d7dacf;--wash:#ebeede;--focus:#963818}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Segoe UI',sans-serif}
-header,main{max-width:880px;margin:auto;padding:24px}
-header{display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.brand{font-size:22px;font-weight:750;letter-spacing:-1px}.brand span{color:var(--accent)}
-main{padding-top:24px}
-p{margin:8px 0;color:var(--muted)}
 .workspace{display:grid;grid-template-columns:1.3fr 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .zone{min-height:380px;padding:32px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-right:1px solid var(--line);background:var(--surface);transition:background .15s}
 .zone.dragging{background:var(--wash);outline:3px dashed var(--accent);outline-offset:-12px}
-button,.download{font:600 14px 'Segoe UI',sans-serif;border:1px solid var(--line);border-radius:8px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--surface);color:var(--ink);text-decoration:none;display:inline-block}
-button:hover,.download:hover{border-color:var(--accent)}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-button:disabled{cursor:not-allowed;opacity:.65}
-.primary,.download{background:var(--accent);color:#fff;border-color:var(--accent)}
 .side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}
-.small{font-size:13px}
 .file{font-weight:650;overflow-wrap:anywhere}
 .status{padding:12px 16px;border-radius:8px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
 .wheel{width:280px;height:280px;flex:none;position:relative;border:1px solid var(--line);border-radius:50%;background:var(--wash);margin:0 auto}
@@ -45,30 +32,22 @@ button:disabled{cursor:not-allowed;opacity:.65}
 .jobbox p{margin:0}
 .coderow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 code{font:600 14px/1.4 Consolas,'Courier New',monospace;word-break:break-all;overflow-wrap:anywhere;min-width:0;flex:1 1 160px}
-.jobs{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:16px 24px}
-.jobs h2{font-size:15px;margin:12px 0 4px}
-.codeform{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.codeform label{font-weight:650;font-size:14px}
-.codeform input{flex:1 1 200px;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:14px Consolas,'Courier New',monospace;background:#fff;color:var(--ink)}
-.joblist{list-style:none;margin:0;padding:0}
-.joblist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
-.joblist .info{flex:1 1 200px;min-width:0;font-size:14px;overflow-wrap:anywhere}
-.joblist .tools{display:flex;flex-wrap:wrap;gap:6px}
-.joblist button{padding:8px 12px;font-size:13px}
-details{margin-top:16px;font-size:14px}
+.history-link a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600}
+details{margin-top:8px;font-size:14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 summary:focus-visible{outline:3px solid var(--focus)}
 #help ul{padding-left:18px;margin:8px 0}
 #help li{color:var(--muted);overflow-wrap:anywhere}
 #help h3{font-size:14px;margin:12px 0 0}
-[hidden]{display:none!important}
 @media(max-width:660px){.workspace{grid-template-columns:1fr}.zone{border-right:0;border-bottom:1px solid var(--line);min-height:350px;padding:24px}.side{padding:24px}}
-@media(max-width:600px){header,main{padding:16px}.jobs{padding:12px 16px}}
-@media(max-width:380px){header,main{padding-left:8px;padding-right:8px}.zone{padding:16px 8px}.side{padding:16px 12px}.jobs{padding:12px}}
+@media(max-width:380px){header,main{padding-left:8px;padding-right:8px}.zone{padding:16px 8px}.side{padding:16px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
-<header><div class="brand">Konversi<span>Ku</span>.</div></header>
+<header>
+<a class="brand" href="/">Konversi<span>Ku</span>.</a>
+<nav aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a><a href="/admin/">Admin</a></nav>
+</header>
 <main>
 <section class="workspace" aria-label="Konverter file">
 <div id="dropzone" class="zone">
@@ -81,20 +60,16 @@ summary:focus-visible{outline:3px solid var(--focus)}
 <div id="status" class="status" role="status" aria-live="polite">Pilih file untuk melihat format hasil.</div>
 <ul id="notes" class="notes" aria-label="Catatan sebelum konversi" hidden></ul>
 <label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
-<div class="actions"><button id="convert" type="button" class="primary" disabled>Konversi</button><a id="download" class="download" hidden>Unduh</a><button id="replace" type="button" hidden>Ganti file</button></div>
+<div class="actions"><button id="convert" type="button" class="primary" disabled>Konversi</button><button id="download" type="button" class="download" hidden>Unduh</button><button id="replace" type="button" hidden>Ganti file</button></div>
 <div id="jobBox" class="jobbox" hidden>
 <div class="small">Kode tugas</div>
 <div class="coderow"><code id="jobCode"></code><button id="copyCode" type="button">Salin</button></div>
 <p class="small">Simpan kode ini. Halaman boleh ditutup: konversi tetap berjalan di server, dan hasil bisa diunduh nanti dari perangkat mana pun dengan kode ini.</p>
+<p id="historyWarning" class="small" hidden>Riwayat browser tidak bisa disimpan. Salin kode untuk membuka hasil nanti.</p>
 </div>
 </div>
 </section>
-<section class="jobs" aria-label="Tugas konversi">
-<form id="codeForm" class="codeform"><label for="codeInput">Punya kode?</label><input id="codeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tempel kode tugas"><button id="codeCheck" type="submit">Cek</button></form>
-<h2>Tugas di perangkat ini</h2>
-<ul id="jobList" class="joblist" aria-live="polite"></ul>
-<p id="jobEmpty" class="small">Belum ada tugas di perangkat ini.</p>
-</section>
+<p class="history-link"><a href="/riwayat">Buka riwayat atau cek kode tugas</a></p>
 <details id="help"><summary>Bantuan &amp; batasan</summary>
 <div id="matrix"><p>Memuat…</p></div>
 <p id="limitsText">Batas ukuran tergantung format. Teks harus UTF-8.</p>
@@ -102,14 +77,15 @@ summary:focus-visible{outline:3px solid var(--focus)}
 <p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
 </details>
 </main>
-<script>
+<script type="module">
+import {ApiError, CODE_RE, PENDING, copyCode, downloadJob, expireJob, saveJob, watchJobs} from '/jobs.js';
+
 const $=id=>document.getElementById(id);
 const SLOTS=8,RADIUS=100,CENTER=140,BTN_W=64,BTN_H=44;
-const STORE='konversiku.tugas',CODE_RE=/^[A-Za-z0-9_-]{43}$/,MAX_JOBS=20,POLL_MS=1500;
-const FINAL=['success','failed','expired','hilang'];
-const LABEL={memuat:'memuat status',queued:'menunggu',processing:'diproses',success:'selesai',failed:'gagal',expired:'kedaluwarsa',hilang:'kedaluwarsa atau tidak ditemukan'};
-let api=null,selected=null,source=null,target=null,busy=false,objectUrl=null,page=0;
-let jobs=loadJobs(),current=null,pollTimer=null,polling=false;
+let api=null,selected=null,source=null,target=null,busy=false,page=0,current=null;
+const refresh=watchJobs(()=>current?[current]:[],updateCurrent,(job)=>{
+ if(current===job)message('Status gagal dimuat. Mencoba lagi…');
+});
 const ready=fetch('/api/formats',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{api=data;setup();}).catch(()=>message('Format gagal dimuat. Muat ulang halaman.'));
 function message(text){$('status').textContent=text;}
 function short(fmt){return String(fmt).toUpperCase();}
@@ -120,7 +96,6 @@ function canonical(ext){ext=(ext||'').toLowerCase();return (api.aliases[ext])||e
 function mib(bytes){return (bytes/1048576).toLocaleString('id-ID')+'\u00a0MiB ('+(bytes/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+'\u00a0MB)';}
 function sources(){return Object.keys(api.notes);}
 function limitOf(src){const per=api.limits.max_upload_bytes_per_source||{};return per[src]??api.limits.max_upload_bytes;}
-class ApiError extends Error{}
 function setup(){
  const exts=[...sources(),...Object.keys(api.aliases)];
  $('fileInput').accept=exts.map(e=>'.'+e).join(',');
@@ -146,101 +121,32 @@ function setup(){
  const sizes=Object.entries(bySize).sort((a,b)=>a[0]-b[0]).map(([bytes,names])=>names.join(', ')+' '+mib(Number(bytes)));
  $('limitsText').textContent='Batas ukuran per format: '+sizes.join('; ')+'. Teks harus UTF-8. Alias ekstensi: '+alias+'. Tabel maksimal '+l.max_records.toLocaleString('id-ID')+' baris, '+l.max_columns+' kolom, dan '+l.max_cells.toLocaleString('id-ID')+' sel; isi teks DOCX maksimal '+mib(l.max_docx_xml_bytes)+' XML setelah dibuka; PDF maksimal '+l.max_pdf_pages.toLocaleString('id-ID')+' halaman dan '+l.max_text_chars.toLocaleString('id-ID')+' karakter teks. Dokumen yang sangat padat struktur (banyak judul atau daftar pendek) bisa ditolak lebih awal. Data ke dokumen/PDF belum didukung.';
 }
-// ------------------------------------------------------------ daftar tugas (localStorage)
-function loadJobs(){
- try{
-  const raw=JSON.parse(localStorage.getItem(STORE)||'[]');
-  if(!Array.isArray(raw))throw Error();
-  return raw.filter(j=>j&&typeof j.kode==='string'&&CODE_RE.test(j.kode)&&typeof j.source==='string'&&typeof j.target==='string')
-   .slice(0,MAX_JOBS).map(j=>({kode:j.kode,nama:typeof j.nama==='string'?j.nama:'',source:j.source,target:j.target,dibuat:typeof j.dibuat==='string'?j.dibuat:'',status:'memuat'}));
- }catch{try{localStorage.setItem(STORE,'[]');}catch{}return [];}
-}
-function saveJobs(){try{localStorage.setItem(STORE,JSON.stringify(jobs.map(({kode,nama,source,target,dibuat})=>({kode,nama,source,target,dibuat}))));}catch{}}
-function addJob(job){jobs=[job,...jobs.filter(j=>j.kode!==job.kode)].slice(0,MAX_JOBS);saveJobs();renderJobs();}
-function resultName(job){return job.nama?job.nama.replace(/\.[^.]+$/,'')+'_hasil.'+job.target:'hasil.'+job.target;}
-function tool(text,cls,label,action){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.setAttribute('aria-label',label);b.onclick=action;return b;}
-function renderJobs(){
- const list=$('jobList');list.replaceChildren();
- for(const job of jobs){
-  const li=document.createElement('li');
-  const info=document.createElement('span');info.className='info';
-  let text=(job.nama||'(dari kode)')+' > '+short(job.target)+' ('+(LABEL[job.status]||job.status)+')';
-  if(job.status==='queued'&&job.posisi)text+=', antrean ke-'+job.posisi;
-  info.textContent=text;
-  const tools=document.createElement('span');tools.className='tools';
-  if(job.status==='success')tools.append(tool('Unduh '+short(job.target),'get','Unduh hasil '+(job.nama||short(job.target)),()=>downloadJob(job)));
-  tools.append(tool('Salin kode','copy','Salin kode tugas '+(job.nama||''),()=>copyCode(job.kode)));
-  tools.append(tool('Hapus','remove','Hapus dari daftar di perangkat ini',()=>{jobs=jobs.filter(j=>j!==job);if(current===job)current=null;saveJobs();renderJobs();updateConvert();}));
-  li.append(info,tools);list.append(li);
- }
- $('jobEmpty').hidden=jobs.length>0;
-}
-async function copyCode(kode){
- try{await navigator.clipboard.writeText(kode);message('Kode tugas disalin.');}
- catch{message('Salin manual kode ini: '+kode);}
-}
-// ------------------------------------------------------------ API tugas
-async function fetchStatus(kode){
- const r=await fetch('/api/jobs/status',{headers:{'X-Kode-Tugas':kode},cache:'no-store'});
- if(r.status===404)return {status:'hilang',pesan:'Kode tidak ditemukan atau hasil sudah dihapus.'};
- let data={};try{data=await r.json();}catch{}
- if(!r.ok)throw new ApiError(typeof data.detail==='string'?data.detail:'Status gagal dimuat.');
- return data;
-}
-async function fetchResult(kode){
- const r=await fetch('/api/jobs/hasil',{headers:{'X-Kode-Tugas':kode},cache:'no-store'});
- if(!r.ok){let text='Hasil gagal diunduh.';try{const data=await r.json();if(typeof data.detail==='string')text=data.detail;}catch{}throw new ApiError(text);}
- return {blob:new Blob([await r.arrayBuffer()],{type:'application/octet-stream'}),notes:parseNotes(r.headers.get('X-KonversiKu-Notes'))};
-}
-async function downloadJob(job){
- try{
-  const {blob}=await fetchResult(job.kode);
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=resultName(job);a.hidden=true;
-  document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
- }catch(error){message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
-}
-function applyStatus(job,data){
- job.status=data.status;job.pesan=typeof data.pesan==='string'?data.pesan:'';
- job.posisi=data.posisi_antrean||null;job.catatan=Array.isArray(data.catatan)?data.catatan.filter(x=>typeof x==='string'):[];
-}
-async function refresh(){
- if(polling)return;
- polling=true;
- try{
-  for(const job of [...jobs]){
-   if(FINAL.includes(job.status))continue;
-   try{applyStatus(job,await fetchStatus(job.kode));}catch{}
-  }
-  renderJobs();
-  await updateCurrent();
- }finally{polling=false;schedule();}
-}
-function schedule(){
- clearTimeout(pollTimer);
- if(jobs.some(j=>!FINAL.includes(j.status)))pollTimer=setTimeout(refresh,POLL_MS);
-}
-async function updateCurrent(){
- const job=current;
- if(!job)return;
- if(job.status==='queued')message('Menunggu antrean'+(job.posisi?' (posisi '+job.posisi+')':'')+'. Halaman boleh ditutup.');
+function updateCurrent(job){
+ if(current!==job)return;
+ const link=$('download');
+ link.hidden=job.status!=='success';
+ $('convert').hidden=!link.hidden;
+ if(job.status==='queued')message('Menunggu antrean'+(job.posisi_antrean?' (posisi '+job.posisi_antrean+')':'')+'. Halaman boleh ditutup.');
  else if(job.status==='processing')message('Sedang dikonversi di server…');
- else if(job.status==='success'&&!job.siap){
-  job.siap=true;
-  try{
-   const {blob,notes}=await fetchResult(job.kode);
-   if(current!==job)return;
-   clearDownload();
-   objectUrl=URL.createObjectURL(blob);
-   const link=$('download');link.href=objectUrl;link.download=resultName(job);link.textContent='Unduh '+short(job.target);link.hidden=false;$('convert').hidden=true;
-   if(notes.length)renderNotes(notes);
-   message('Selesai. Hasil siap diunduh.');
-  }catch(error){job.siap=false;message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
+ else if(job.status==='success'){
+  link.textContent='Unduh '+short(job.target);
+  if(job.catatan.length)renderNotes(job.catatan);
+  message('Selesai. Hasil siap diunduh.');
  }
  else if(job.status==='failed')message(job.pesan||'Konversi gagal.');
  else if(job.status==='expired'||job.status==='hilang')message(job.pesan||'Hasil sudah kedaluwarsa dan dihapus.');
  updateConvert();
+}
+async function downloadCurrent(){
+ const job=current, button=$('download');
+ button.disabled=true;
+ try{await downloadJob(job);}
+ catch(error){
+  if(current!==job)return;
+  if(error.status===410||error.status===404){expireJob(job,error);updateCurrent(job);}
+  else message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');
+ }
+ finally{button.disabled=false;}
 }
 function upload(params,file){
  return new Promise((resolve,reject)=>{
@@ -264,9 +170,8 @@ function targetsOf(src){
  return Object.keys(api.notes[src]||{}).filter(t=>(api.pairs[src]||[]).includes(t)||off[t]).map(t=>({fmt:t,reason:off[t]||null}));
 }
 function hasOption(name){return !!(source&&target&&((api.options[source]||{})[target]||[]).includes(name));}
-function clearDownload(){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;$('download').hidden=true;$('convert').hidden=false;}
-function detach(){current=null;clearDownload();}
-function pending(){return !!(current&&!FINAL.includes(current.status));}
+function detach(){current=null;$('download').hidden=true;$('convert').hidden=false;}
+function pending(){return !!(current&&PENDING.includes(current.status));}
 function updateConvert(){
  $('convert').disabled=busy||!selected||!target||pending();
  $('convert').textContent=target?'Konversi ke '+short(target):'Konversi';
@@ -337,7 +242,6 @@ function choose(file){
  else message(active.length?'Pilih format hasil di lingkaran.':'Tidak ada format hasil yang aktif untuk '+short(source)+' di server ini. Lihat Bantuan.');
  return true;
 }
-function parseNotes(header){try{const list=JSON.parse(header||'[]');return Array.isArray(list)?list.filter(x=>typeof x==='string'):[];}catch{return [];}}
 function setBusy(on){busy=on;for(const id of ['replace','pick','guard'])$(id).disabled=on;for(const b of $('targets').querySelectorAll('button'))b.disabled=on;updateConvert();}
 async function convert(){
  if(busy||!selected||!target||pending())return;
@@ -348,31 +252,19 @@ async function convert(){
   if(hasOption('formula_guard'))params.set('formula_guard',$('guard').checked?'1':'0');
   const kode=await upload(params,file);
   const job={kode,nama:file.name,source:src,target:tgt,dibuat:new Date().toISOString(),status:'queued'};
-  addJob(job);current=job;showCode(kode);
-  message('Unggahan selesai. Tugas masuk antrean; halaman boleh ditutup.');
+  current=job;showCode(kode);
+  const saved=saveJob(job);
+  $('historyWarning').hidden=saved;
+  message('Unggahan selesai. Tugas masuk antrean.');
  }catch(error){message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
- finally{setBusy(false);schedule();}
-}
-async function checkCode(event){
- event.preventDefault();
- const kode=$('codeInput').value.trim();
- if(!CODE_RE.test(kode)){message('Kode tugas tidak valid. Periksa lagi kode yang ditempel.');return;}
- let job=jobs.find(j=>j.kode===kode);
- try{
-  const data=await fetchStatus(kode);
-  if(!job){job={kode,nama:'',source:String(data.source||''),target:String(data.target||'hasil'),dibuat:String(data.dibuat||''),status:'memuat'};addJob(job);}
-  applyStatus(job,data);renderJobs();
-  $('codeInput').value='';
-  message('Status tugas: '+(LABEL[job.status]||job.status)+(job.pesan?'. '+job.pesan:'.'));
-  schedule();
- }catch(error){message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
+ finally{setBusy(false);refresh();}
 }
 $('pick').onclick=()=>{if(!busy)$('fileInput').click();};
 $('replace').onclick=$('pick').onclick;
 $('fileInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';await ready;if(busy)return;if(files.length!==1){message('Pilih satu file saja.');return;}choose(files[0]);};
 $('convert').onclick=convert;
-$('copyCode').onclick=()=>copyCode($('jobCode').textContent);
-$('codeForm').onsubmit=checkCode;
+$('copyCode').onclick=()=>copyCode($('jobCode').textContent,message);
+$('download').onclick=downloadCurrent;
 $('guard').onchange=()=>{detach();updateConvert();};
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('dragging');});
@@ -380,6 +272,4 @@ $('dropzone').addEventListener('dragenter',e=>{e.preventDefault();if(!busy)$('dr
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=busy?'none':'copy';});
 $('dropzone').addEventListener('dragleave',e=>{if(!$('dropzone').contains(e.relatedTarget))$('dropzone').classList.remove('dragging');});
 $('dropzone').addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();$('dropzone').classList.remove('dragging');if(busy)return;const files=[...(e.dataTransfer?.files||[])];await ready;if(busy)return;if(files.length!==1){message('Tarik satu file saja.');return;}choose(files[0]);});
-window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
-renderJobs();refresh();
 </script></body></html>

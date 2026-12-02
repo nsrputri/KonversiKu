@@ -9,8 +9,8 @@ DOWNLOAD_HEADERS = {**NO_STORE, "Content-Security-Policy": "default-src 'none'; 
 PAGE_HEADERS = {**NO_STORE, "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"}
 
 
-def error(status: int, message: str) -> JSONResponse:
-    return JSONResponse({"detail": message}, status_code=status, headers=NO_STORE)
+def error(status: int, message: str, headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse({"detail": message}, status_code=status, headers={**NO_STORE, **(headers or {})})
 
 
 def flag(value: str | None, default: bool = True) -> bool:
