@@ -121,22 +121,24 @@ class View:
             lambda response: _is_submit(response.url) and response.status == 202, timeout=60_000
         ) as submission:
             self.page.click("#convert")
-        self.page.locator("#copyCode").wait_for()
+        self.page.locator("#fileList .file-copy").wait_for()
         return submission.value.json()["kode"]
 
     def convert_and_download(self):
         self.submit()
-        self.page.wait_for_selector("#download:not([hidden])", timeout=180_000)
+        self.page.wait_for_selector("#fileList .download:not([hidden])", timeout=180_000)
         with self.page.expect_download() as info:
-            self.page.click("#download")
+            self.page.click("#fileList .download")
         return Path(info.value.path()).read_bytes(), info.value.suggested_filename
 
     def wait_status(self, text: str, timeout=180_000):
-        self.page.wait_for_function("t => document.querySelector('#status').textContent.includes(t)",
-                                    arg=text, timeout=timeout)
+        self.page.wait_for_function(
+            "t => [...document.querySelectorAll('#status, .file-state')].some(el => el.textContent.includes(t))",
+            arg=text, timeout=timeout,
+        )
 
     def status(self):
-        return self.text("#status")
+        return self.text("#status") + self.page.locator("#fileList").text_content()
 
     def text(self, selector):
         """Teks elemen dengan spasi tak-putus (dipakai di ukuran "25 MiB (26,2 MB)") jadi spasi biasa."""
@@ -210,7 +212,7 @@ def test_initial_wheel_visible(ui):
     box = view.page.locator(".wheel").bounding_box()
     assert box["width"] == box["height"] == 432
     assert box["x"] + box["width"] / 2 == pytest.approx(512, abs=1)
-    for selector in ("#status", "#convert", "#download", "#copyCode", "#filename"):
+    for selector in ("#status", "#convert", "#fileList", "#filename"):
         assert view.page.locator(selector).is_hidden()
     assert view.page.locator(".wheel-rims span").count() == 4
     assert view.page.is_visible("#pick") and view.page.text_content("#pick").strip() == "Pilih file"
@@ -278,13 +280,68 @@ def test_synthetic_drop(ui):
     assert json.loads(data) == {"data": {"item": {"a": "1"}}}
 
 
-def test_drop_rejects_multiple_files(ui):
-    view = ui()
+def test_batch_retries_only_failed_upload_and_filters_history(ui):
+    view = ui(width=320)
+    view.allowed_network_errors = 1
     handle = view.page.evaluate_handle(
-        """() => { const dt = new DataTransfer(); dt.items.add(new File(['a'], 'a.txt'));
-                   dt.items.add(new File(['b'], 'b.txt')); return dt; }""")
+        r"""() => {
+            const data = new DataTransfer();
+            data.items.add(new File(['nama\nAri\n'], 'pertama.csv'));
+            data.items.add(new File(['nama\nBudi\n'], 'kedua.tsv'));
+            data.items.add(new File(['nama\nCici\n'], 'ketiga.csv'));
+            return data;
+        }""")
     view.page.dispatch_event("#dropzone", "drop", {"dataTransfer": handle})
-    assert "satu file" in view.status()
+    assert view.targets() == ["json", "yaml", "xml"]
+    view.page.click('#targets [data-format="json"]')
+    calls = []
+
+    def fail_second_upload_once(route):
+        calls.append(route.request.url)
+        if len(calls) == 2:
+            route.fulfill(status=429, json={"detail": "Unggahan kedua ditolak untuk uji."})
+        else:
+            route.continue_()
+
+    def hold_status_until_retry(route):
+        if len(calls) <= 2:
+            route.fulfill(json={"status": "queued"})
+        else:
+            route.continue_()
+
+    view.page.route(_is_submit, fail_second_upload_once)
+    view.page.route("**/api/jobs/status", hold_status_until_retry)
+    view.page.click("#convert")
+    rows = view.page.locator("#fileList li")
+    view.wait_status("Unggahan kedua ditolak")
+    view.page.wait_for_function("!document.querySelector('#convert').disabled")
+    assert len(calls) == 2
+    assert rows.nth(0).locator(".download").is_hidden()
+    assert rows.nth(1).locator(".file-copy").is_hidden()
+    view.page.click("#convert")
+    for row in rows.all():
+        row.locator(".download").wait_for()
+    assert len(calls) == 4 and "source=tsv" in calls[2] and "source=csv" in calls[3]
+
+    no_file = view.page.evaluate_handle("""() => {
+        const data = new DataTransfer(); data.setData('text/plain', 'teks'); return data;
+    }""")
+    view.page.dispatch_event("#dropzone", "drop", {"dataTransfer": no_file})
+    assert rows.count() == 3
+
+    view.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    rows.nth(0).locator(".file-copy").click()
+    view.page.wait_for_function("document.querySelector('.file-feedback').textContent === 'Kode tugas disalin.'")
+    kode = view.page.evaluate("navigator.clipboard.readText()")
+    view.history()
+    assert view.page.locator("#jobList li").count() == 3
+    view.page.fill("#codeInput", f"  {kode}  ")
+    view.page.press("#codeInput", "Enter")
+    view.page.wait_for_function("document.querySelector('#status').textContent === 'Status tugas Selesai.'")
+    view.page.locator("#jobList li h2", has_text="pertama.csv").wait_for()
+    assert view.page.locator("#jobList li").count() == 1
+    view.page.get_by_role("button", name="Lihat semua riwayat").click()
+    assert view.page.locator("#jobList li").count() == 3
 
 
 def test_api_error_then_retry(ui):
@@ -499,12 +556,12 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     assert len(kode) == 43
     assert "boleh ditutup" in first.page.text_content("#help")
     first.context.grant_permissions(["clipboard-read", "clipboard-write"])
-    first.page.click("#copyCode")
-    first.page.wait_for_function("document.querySelector('#copyStatus').textContent === 'Kode tugas disalin.'")
+    first.page.click("#fileList .file-copy")
+    first.page.wait_for_function("document.querySelector('#fileList .file-feedback').textContent === 'Kode tugas disalin.'")
     assert first.page.evaluate("navigator.clipboard.readText()") == kode
-    first.page.locator("#download").wait_for()
+    first.page.locator("#fileList .download").wait_for()
     wheel = first.page.locator(".wheel").bounding_box()
-    for selector in ("#download", "#copyCode"):
+    for selector in ("#fileList .download", "#fileList .file-copy"):
         assert first.page.locator(selector).bounding_box()["y"] >= wheel["y"] + wheel["height"]
     first.close()                                    # browser ditutup setelah unggahan selesai
 
@@ -596,7 +653,7 @@ def test_double_click_creates_one_job(ui):
     view.choose("data.csv", CSV, "text/csv")
     view.page.click('#targets [data-format="json"]')
     view.page.dblclick("#convert")
-    view.page.locator("#copyCode").wait_for(timeout=60_000)
+    view.page.locator("#fileList .file-copy").wait_for(timeout=60_000)
     view.page.wait_for_timeout(500)
     assert len(posts) == 1
     view.history()
@@ -614,7 +671,7 @@ def test_expired_job_shows_clear_message(ui):
     view.page.click('#targets [data-format="json"]')
     view.submit()
     view.wait_status("kedaluwarsa", timeout=30_000)
-    assert view.page.is_hidden("#download")
+    assert view.page.locator("#fileList .download").is_hidden()
     view.history()
     view.page.get_by_text("Kedaluwarsa", exact=True).wait_for()
     assert view.page.locator("#jobList button.get").is_hidden()

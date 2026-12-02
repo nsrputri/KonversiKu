@@ -23,6 +23,7 @@
 <button id="codeCheck" type="submit">Cek kode</button>
 </form>
 <p id="status" class="history-status" role="status"></p>
+<button id="showAll" type="button" hidden>Lihat semua riwayat</button>
 <section id="jobEmpty" class="history-empty" hidden>
 <h2>Belum ada konversi di browser ini</h2>
 <a class="button primary" href="/">Konversi file</a>
@@ -59,11 +60,12 @@ const cards = new Map();
 const labels = {memuat:'Memeriksa',queued:'Menunggu',processing:'Diproses',success:'Selesai',
                 failed:'Gagal',expired:'Kedaluwarsa',hilang:'Tidak ditemukan'};
 const dates = new Intl.DateTimeFormat('id-ID', {dateStyle:'medium',timeStyle:'short'});
-let jobs = [];
+let jobs = [], checkedCode = null;
 const loadError = 'Status gagal dimuat. Mencoba lagi…';
 const message = text => { $('status').textContent = text; };
 
-const refresh = watchJobs(() => jobs, job => {
+const visibleJobs = () => checkedCode === null ? jobs : jobs.filter(job => job.kode === checkedCode);
+const refresh = watchJobs(visibleJobs, job => {
   updateCard(job);
   if ($('status').textContent === loadError) message('');
 }, () => {
@@ -100,12 +102,12 @@ function createCard(job) {
     try { await downloadJob(job); }
     catch (error) {
       if (error.status === 410 || error.status === 404) { expireJob(job, error); updateCard(job); }
-      message(error instanceof ApiError ? error.message : 'Koneksi gagal. Coba lagi.');
+      if (card.isConnected) message(error instanceof ApiError ? error.message : 'Koneksi gagal. Coba lagi.');
     } finally { get.disabled = false; }
   };
   const copy = card.querySelector('.copy');
   copy.setAttribute('aria-label', 'Salin kode tugas ' + name);
-  copy.onclick = () => copyCode(job.kode, message);
+  copy.onclick = () => copyCode(job.kode, text => { if (card.isConnected) message(text); });
   const remove = card.querySelector('.remove');
   remove.setAttribute('aria-label', 'Hapus ' + name + ' dari riwayat browser ini');
   remove.onclick = () => {
@@ -120,11 +122,12 @@ function createCard(job) {
 }
 
 function renderJobs() {
-  const visible = new Set(jobs.map(job => job.kode));
+  const shown = visibleJobs();
+  const visible = new Set(shown.map(job => job.kode));
   for (const [kode, card] of cards) {
     if (!visible.has(kode)) { card.remove(); cards.delete(kode); }
   }
-  jobs.forEach((job, index) => {
+  shown.forEach((job, index) => {
     if (!cards.has(job.kode)) {
       const card = createCard(job);
       list.insertBefore(card, list.children[index] || null);
@@ -132,7 +135,8 @@ function renderJobs() {
     }
     updateCard(job);
   });
-  $('jobEmpty').hidden = jobs.length > 0;
+  $('jobEmpty').hidden = checkedCode !== null || jobs.length > 0;
+  $('showAll').hidden = checkedCode === null;
 }
 
 function syncJobs() {
@@ -142,22 +146,42 @@ function syncJobs() {
   refresh();
 }
 
+$('showAll').onclick = () => {
+  checkedCode = null;
+  const input = $('codeInput');
+  input.value = '';
+  message('');
+  renderJobs();
+  input.focus();
+  refresh();
+};
+
 $('codeForm').onsubmit = async event => {
   event.preventDefault();
-  const input = $('codeInput'), check = $('codeCheck'), kode = input.value.trim();
+  const input = $('codeInput'), check = $('codeCheck'), back = $('showAll');
+  if (check.disabled) return;
+  const kode = input.value.trim();
+  checkedCode = '';
+  renderJobs();
   if (!CODE_RE.test(kode)) { message('Kode tugas tidak valid. Periksa kembali kode yang ditempel.'); return; }
-  input.readOnly = check.disabled = true;
+  input.readOnly = check.disabled = back.disabled = true;
+  message('Memeriksa kode tugas…');
   let saved = true;
   try {
     const data = await fetchStatus(kode);
-    if (data.status === 'hilang') { message(data.pesan); return; }
     let job = jobs.find(item => item.kode === kode);
+    if (data.status === 'hilang') {
+      if (job) Object.assign(job, data);
+      message(data.pesan);
+      return;
+    }
     if (!job) {
       job = {kode, nama:'', source:data.source, target:data.target, dibuat:data.dibuat || ''};
       jobs.unshift(job);
       saved = saveJob(job);
     }
     Object.assign(job, data);
+    checkedCode = kode;
     renderJobs();
     input.value = '';
     message(saved ? (job.pesan || 'Status tugas ' + (labels[job.status] || 'belum tersedia') + '.')
@@ -165,7 +189,7 @@ $('codeForm').onsubmit = async event => {
     refresh();
   } catch (error) {
     message(error instanceof ApiError ? error.message : 'Koneksi gagal. Coba lagi.');
-  } finally { input.readOnly = check.disabled = false; }
+  } finally { input.readOnly = check.disabled = back.disabled = false; }
 };
 
 window.addEventListener('storage', event => { if (historyChanged(event)) syncJobs(); });

@@ -6,11 +6,11 @@ dikerjakan **pekerja terpisah lewat antrean**, dan hasilnya bisa diunduh dari **
 perangkat lain** dengan kode itu. File asli dihapus begitu konversi selesai, dan hasil
 dihapus otomatis 24 jam setelah selesai.
 
-- **Konversi** (`/`) menerima unggahan dan menampilkan kemajuan tugas terbaru.
-- **Riwayat** (`/riwayat`) menampilkan tugas di browser ini, waktu kedaluwarsa, dan
-  tombol unduh untuk hasil yang masih tersedia. Masukkan kode tugas untuk membuka
-  hasil dari browser atau perangkat lain. Hapus pada kartu hanya menghapus entri
-  dari riwayat browser.
+- **Konversi** (`/`) menerima satu atau beberapa file dengan format hasil yang
+  didukung seluruh pilihan. Setiap file memiliki status, hasil unduhan, dan kode tugas sendiri.
+- **Riwayat** (`/riwayat`) menampilkan tugas di browser ini. Cek kode tugas untuk
+  menampilkan satu file yang cocok, termasuk dari perangkat lain. Pilih **Lihat semua
+  riwayat** untuk kembali ke daftar. Hapus pada kartu hanya menghapus entri dari browser.
 
 ## Format dan batas ukuran
 

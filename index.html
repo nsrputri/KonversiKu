@@ -54,7 +54,7 @@
 .hub[data-glyph]::before{content:attr(data-glyph);color:inherit;font-size:23px;font-weight:800}
 .hub[data-format]:not([data-glyph]){font-size:20px}
 .hub[data-format]:not([data-glyph])::before{content:none}
-.hub[data-format]::after{content:'Ganti file';font-size:10px;font-weight:600}
+.hub.selected::after{content:'Ganti file';font-size:10px;font-weight:600}
 #targets{position:absolute;z-index:2;inset:0;pointer-events:none}
 .choice{
  position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
@@ -87,6 +87,12 @@
 .check{display:flex;gap:8px;align-items:center;min-height:44px;font-size:13px;color:var(--muted)}
 .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
 .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding-inline:12px}
+.file-list{list-style:none;margin:0;padding:0}
+.file-list.multiple{display:grid;gap:8px;max-width:640px;margin:12px auto 0;padding-inline:16px}
+.multiple li{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center;overflow-wrap:anywhere}
+.file-name{margin:0;color:var(--ink);font-weight:650}
+.multiple .file-state:not(:empty){margin:2px 0 8px;color:var(--muted);font-size:13px}
+.file-list:not(.multiple) .actions{margin-top:8px}
 #help{max-width:640px;margin:6px auto 0;padding:0 16px;font-size:14px}
 #help summary{cursor:pointer;line-height:44px;list-style-position:inside;text-align:center;color:var(--accent);font-weight:650;border-radius:8px}
 #help ul{padding-left:18px;margin:8px 0}
@@ -109,16 +115,14 @@
 <button id="pick" type="button" class="hub" aria-label="Pilih file untuk dikonversi" aria-describedby="hint filename">Pilih file</button>
 <div id="targets" role="group" aria-label="Format hasil"></div>
 </div>
-<p id="hint" class="small">Tarik satu file ke lingkaran · batas tergantung format</p>
-<input id="fileInput" type="file" hidden>
+<p id="hint" class="small">Tarik file ke lingkaran · batas tergantung format</p>
+<input id="fileInput" type="file" multiple hidden>
 </div>
 <div class="actions">
 <button id="convert" type="button" class="primary" disabled hidden>Konversi</button>
-<button id="download" type="button" class="download" hidden>Unduh</button>
-<button id="copyCode" type="button" hidden>Salin kode tugas</button>
 </div>
 <p id="status" class="status" role="status"></p>
-<p id="copyStatus" class="status" role="status"></p>
+<ul id="fileList" class="file-list" aria-label="File yang dipilih"></ul>
 </section>
 <details id="help"><summary>Bantuan &amp; batasan</summary>
 <p id="filename" hidden></p>
@@ -126,11 +130,22 @@
 <label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
 <div id="matrix"><p>Memuat…</p></div>
 <p id="limitsText">Batas ukuran tergantung format. Teks harus UTF-8.</p>
-<p>File diunggah ke server lalu dikonversi lewat antrean. Setelah unggahan selesai Anda mendapat kode tugas: simpan kode itu. Halaman boleh ditutup, dan hasil bisa diunduh di sesi atau perangkat lain dengan kode tersebut. File asli dihapus begitu konversi selesai atau gagal; hasil dihapus otomatis 24 jam setelah selesai. Kode yang hilang tidak bisa dipulihkan karena tidak ada akun. Unggahan yang terputus harus diulang. Hindari dokumen rahasia.</p>
+<p>Pilih beberapa file yang memiliki format hasil yang sama untuk dikonversi sekaligus. Batas ukuran berlaku per file. Setelah semua unggahan selesai, halaman boleh ditutup. Gunakan kode tugas masing-masing file untuk mengunduh hasil di sesi atau perangkat lain. File asli dihapus begitu konversi selesai atau gagal; hasil dihapus otomatis 24 jam setelah selesai. Kode yang hilang tidak bisa dipulihkan karena tidak ada akun. Unggahan yang terputus harus diulang. Hindari dokumen rahasia.</p>
 <p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
 </details>
 </div>
 </main>
+<template id="fileResult">
+<li hidden>
+<p class="file-name" hidden></p>
+<p class="status file-state" role="status"></p>
+<div class="actions">
+<button type="button" class="download" hidden>Unduh</button>
+<button type="button" class="file-copy" hidden>Salin kode tugas</button>
+</div>
+<p class="status file-feedback" role="status"></p>
+</li>
+</template>
 <script type="module">
 import {ApiError, CODE_RE, PENDING, copyCode, downloadJob, expireJob, saveJob, watchJobs} from '/jobs.js';
 
@@ -140,16 +155,14 @@ const glyphs=new Map(Object.entries({
  txt:'T',md:'#',rtf:'Aa',html:'</>',rst:'§',tex:'TeX',docx:'W',pdf:'PDF',
  csv:'X',tsv:'⇥',json:'{ }',yaml:'≡',xml:'< >',
 }));
-let api=null,selected=null,source=null,target=null,busy=false,page=0,current=null;
-const refresh=watchJobs(()=>current?[current]:[],updateCurrent,(job)=>{
- if(current===job)message('Status gagal dimuat. Mencoba lagi…');
+const fileList=$('fileList');
+let api=null,selected=[],targets=[],target=null,busy=false,page=0;
+const refresh=watchJobs(()=>selected.map(entry=>entry.job).filter(Boolean),updateJob,job=>{
+ const entry=selected.find(item=>item.job===job);
+ if(entry)entry.state.textContent='Status gagal dimuat. Mencoba lagi…';
 });
 const ready=fetch('/api/formats',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{api=data;setup();}).catch(()=>message('Format gagal dimuat. Muat ulang halaman.'));
-function message(text,announceOnly=false){
- const status=$('status');
- status.classList.toggle('announce-only',announceOnly);
- status.textContent=text;
-}
+function message(text){$('status').textContent=text;}
 function short(fmt){return String(fmt).toUpperCase();}
 function long(fmt){return (api&&api.labels[fmt])||short(fmt);}
 function canonical(ext){ext=(ext||'').toLowerCase();return (api.aliases[ext])||ext;}
@@ -161,7 +174,7 @@ function limitOf(src){const per=api.limits.max_upload_bytes_per_source||{};retur
 function setup(){
  const exts=[...sources(),...Object.keys(api.aliases)];
  $('fileInput').accept=exts.map(e=>'.'+e).join(',');
- $('hint').textContent='Tarik satu file ke lingkaran · maks. '+mib(api.limits.max_upload_bytes)+', tergantung format';
+ $('hint').textContent='Tarik file ke lingkaran · maks. '+mib(api.limits.max_upload_bytes)+', tergantung format';
  const box=$('matrix');box.replaceChildren();
  for(const [group,members] of Object.entries(api.groups)){
   const title=document.createElement('h3');title.textContent=group;box.append(title);
@@ -183,66 +196,104 @@ function setup(){
  const sizes=Object.entries(bySize).sort((a,b)=>a[0]-b[0]).map(([bytes,names])=>names.join(', ')+' '+mib(Number(bytes)));
  $('limitsText').textContent='Batas ukuran per format: '+sizes.join('; ')+'. Teks harus UTF-8. Alias ekstensi: '+alias+'. Tabel maksimal '+l.max_records.toLocaleString('id-ID')+' baris, '+l.max_columns+' kolom, dan '+l.max_cells.toLocaleString('id-ID')+' sel; isi teks DOCX maksimal '+mib(l.max_docx_xml_bytes)+' XML setelah dibuka; PDF maksimal '+l.max_pdf_pages.toLocaleString('id-ID')+' halaman dan '+l.max_text_chars.toLocaleString('id-ID')+' karakter teks. Dokumen yang sangat padat struktur (banyak judul atau daftar pendek) bisa ditolak lebih awal. Data ke dokumen/PDF belum didukung.';
 }
-function updateCurrent(job){
- if(current!==job)return;
- const link=$('download');
- link.hidden=job.status!=='success';
- if(job.status==='queued')message('Menunggu antrean'+(job.posisi_antrean?' (posisi '+job.posisi_antrean+')':'')+'.');
- else if(job.status==='processing')message('Sedang dikonversi di server…');
- else if(job.status==='success'){
-  link.textContent='Unduh '+short(job.target);
-  if(job.catatan.length)renderNotes(job.catatan);
-  message('Selesai. Hasil siap diunduh.',true);
+function createEntry({file,source},multiple){
+ const row=$('fileResult').content.firstElementChild.cloneNode(true);
+ const name=row.querySelector('.file-name');
+ name.textContent=file.name;
+ name.hidden=!multiple;
+ const entry={file,source,row,multiple,job:null,error:'',
+  state:row.querySelector('.file-state'),feedback:row.querySelector('.file-feedback'),
+  download:row.querySelector('.download'),copy:row.querySelector('.file-copy')};
+ entry.download.onclick=()=>downloadEntry(entry);
+ entry.copy.onclick=()=>{
+  const job=entry.job;
+  if(job)copyCode(job.kode,text=>{if(entry.job===job)entry.feedback.textContent=text;});
+ };
+ if(multiple)entry.copy.setAttribute('aria-label','Salin kode tugas '+file.name);
+ fileList.append(row);
+ renderEntry(entry);
+ return entry;
+}
+function renderEntry(entry){
+ const job=entry.job;
+ const state=job?.status;
+ const texts={
+  queued:'Menunggu antrean'+(job?.posisi_antrean?' (posisi '+job.posisi_antrean+')':'')+'.',
+  processing:'Sedang dikonversi di server…',success:'Selesai. Hasil siap diunduh.',
+  failed:'Konversi gagal.',expired:'Hasil sudah kedaluwarsa dan dihapus.',hilang:'Hasil tidak ditemukan.',
+ };
+ entry.row.hidden=!entry.multiple&&!job&&!entry.error;
+ entry.state.classList.toggle('announce-only',!entry.multiple&&!entry.error&&state==='success');
+ entry.state.textContent=entry.error||job?.pesan||texts[state]||'';
+ entry.copy.hidden=!job;
+ entry.download.hidden=state!=='success';
+ if(!entry.download.hidden){
+  const label='Unduh '+short(job.target);
+  entry.download.textContent=label;
+  if(entry.multiple)entry.download.setAttribute('aria-label',label+' untuk '+entry.file.name);
  }
- else if(job.status==='failed')message(job.pesan||'Konversi gagal.');
- else if(job.status==='expired'||job.status==='hilang')message(job.pesan||'Hasil sudah kedaluwarsa dan dihapus.');
+}
+function updateJob(job){
+ const entry=selected.find(item=>item.job===job);
+ if(!entry)return;
+ renderEntry(entry);
+ if(job.status==='success'&&job.catatan.length)updateNotes();
  updateConvert();
 }
-async function downloadCurrent(){
- const job=current, button=$('download');
+async function downloadEntry(entry){
+ const job=entry.job,button=entry.download;
+ if(!job)return;
  button.disabled=true;
  try{await downloadJob(job);}
  catch(error){
-  if(current!==job)return;
-  if(error.status===410||error.status===404){expireJob(job,error);updateCurrent(job);}
-  else message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');
+  if(!selected.includes(entry)||entry.job!==job)return;
+  if(error.status===410||error.status===404){expireJob(job,error);updateJob(job);}
+  else entry.feedback.textContent=error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.';
  }
  finally{button.disabled=false;}
 }
-function upload(params,file){
+function upload(params,file,label){
  return new Promise((resolve,reject)=>{
   const x=new XMLHttpRequest();
   x.open('POST','/api/jobs?'+params);
   x.setRequestHeader('Content-Type','application/octet-stream');
-  x.upload.onprogress=e=>{if(e.lengthComputable)message('Mengunggah… '+Math.floor(e.loaded*100/e.total)+'%');};
+  x.upload.onprogress=e=>{if(e.lengthComputable)message(label+'… '+Math.floor(e.loaded*100/e.total)+'%');};
   x.onload=()=>{
    let data={};try{data=JSON.parse(x.responseText||'{}');}catch{}
    if(x.status===202&&typeof data.kode==='string'&&CODE_RE.test(data.kode))resolve(data.kode);
-   else reject(new ApiError(typeof data.detail==='string'?data.detail:'Unggahan gagal. Coba lagi.'));
+   else reject(new ApiError(typeof data.detail==='string'?data.detail:'Unggahan gagal. Coba lagi.',x.status));
   };
   x.onerror=x.onabort=x.ontimeout=()=>reject(new Error('jaringan'));
   x.send(file);
  });
 }
 // ------------------------------------------------------------ pemilih format
-function targetsOf(src){
- const off=api.disabled[src]||{};
- return Object.keys(api.notes[src]||{}).filter(t=>(api.pairs[src]||[]).includes(t)||off[t]).map(t=>({fmt:t,reason:off[t]||null}));
+function commonTargets(entries){
+ const types=[...new Set(entries.map(entry=>entry.source))];
+ return Object.keys(api.notes[types[0]]).flatMap(fmt=>{
+  const unavailable=types.filter(src=>!(api.pairs[src]||[]).includes(fmt));
+  if(unavailable.some(src=>!api.disabled[src]?.[fmt]))return [];
+  return [{fmt,reason:unavailable.length?api.disabled[unavailable[0]][fmt]:null}];
+ });
 }
-function hasOption(name){return !!(source&&target&&((api.options[source]||{})[target]||[]).includes(name));}
-function detach(){
- current=null;
- $('download').hidden=true;
- $('copyCode').hidden=true;
- $('copyStatus').textContent='';
+function usesGuard(src){return (api.options[src]?.[target]||[]).includes('formula_guard');}
+function clearResults(){
+ for(const entry of selected){
+  entry.job=null;entry.error='';entry.feedback.textContent='';
+  renderEntry(entry);
+ }
  message('');
 }
-function pending(){return !!(current&&PENDING.includes(current.status));}
+function needsUpload(entry){return !entry.job||(entry.job.status!=='success'&&!PENDING.includes(entry.job.status));}
 function updateConvert(){
- const button=$('convert'),waiting=pending();
- button.hidden=!target||waiting||current?.status==='success';
- button.disabled=busy||!selected||!target||waiting;
- button.textContent=target?'Konversi ke '+short(target):'Konversi';
+ const button=$('convert'),count=selected.filter(needsUpload).length;
+ button.hidden=!target||!count;
+ button.disabled=busy||button.hidden;
+ button.textContent='Konversi'+(selected.length>1?' '+count+' file':'')+(target?' ke '+short(target):'');
+}
+function updateNotes(){
+ const notes=selected.flatMap(({source,job})=>job?.catatan?.length?job.catatan:api.notes[source][target]||[]);
+ renderNotes([...new Set(notes)]);
 }
 function renderNotes(list){
  const box=$('notes');box.replaceChildren();
@@ -260,8 +311,8 @@ function makeButton(glyph,text,label){
 }
 function renderTargets(){
  const box=$('targets');box.replaceChildren();
- if(!source)return;
- const items=targetsOf(source);
+ if(!targets.length)return;
+ const items=targets;
  const pages=[];
  if(items.length<=SLOTS)pages.push(items);else for(let i=0;i<items.length;i+=SLOTS-1)pages.push(items.slice(i,i+SLOTS-1));
  page=Math.min(page,pages.length-1);
@@ -287,71 +338,98 @@ function renderTargets(){
 function pickTarget(fmt,reason){
  if(busy)return;
  if(reason){message(reason);return;}
- target=fmt;detach();
+ if(target===fmt)return;
+ target=fmt;clearResults();
  for(const b of $('targets').querySelectorAll('[data-format]'))b.setAttribute('aria-pressed',String(b.dataset.format===fmt));
- $('guardField').hidden=!hasOption('formula_guard');
- renderNotes((api.notes[source]||{})[fmt]||[]);updateConvert();
+ $('guardField').hidden=!selected.some(entry=>usesGuard(entry.source));
+ updateNotes();updateConvert();
 }
 function resetSelection(){
- detach();selected=null;source=null;target=null;page=0;
- delete $('pick').dataset.format;delete $('pick').dataset.glyph;
- $('filename').hidden=true;
- $('filename').textContent='';$('pick').textContent='Pilih file';$('pick').setAttribute('aria-label','Pilih file untuk dikonversi');
- $('guardField').hidden=true;renderNotes([]);renderTargets();updateConvert();
+ selected=[];targets=[];target=null;page=0;
+ fileList.replaceChildren();fileList.classList.remove('multiple');
+ const pick=$('pick');
+ delete pick.dataset.format;delete pick.dataset.glyph;pick.classList.remove('selected');
+ $('filename').hidden=true;$('filename').textContent='';
+ pick.textContent='Pilih file';pick.setAttribute('aria-label','Pilih file untuk dikonversi');
+ $('guardField').hidden=true;renderNotes([]);renderTargets();updateConvert();message('');
 }
-function choose(file){
- resetSelection();
- if(!api){message('Format belum siap. Muat ulang halaman.');return false;}
- const name=file?.name||'';
- const dot=name.lastIndexOf('.');
- const ext=canonical(dot>=0?name.slice(dot+1):'');
- if(!api.notes[ext]){message('Format '+(dot>=0?name.slice(dot):'tanpa ekstensi')+' tidak didukung. Pilih '+sources().map(short).join(', ')+'.');return false;}
- if(!file.size){message('File kosong. Pilih file berisi data.');return false;}
+function fileSource(file){
+ const dot=file.name.lastIndexOf('.');
+ const ext=canonical(dot>=0?file.name.slice(dot+1):'');
+ if(!Object.hasOwn(api.notes,ext))throw Error('Format '+(dot>=0?file.name.slice(dot):'tanpa ekstensi')+' tidak didukung. Pilih '+sources().map(short).join(', ')+'.');
+ if(!file.size)throw Error('File kosong. Pilih file berisi data.');
  const limit=limitOf(ext);
- if(file.size>limit){message('File '+short(ext)+' melebihi batas '+mib(limit)+'.');return false;}
- selected=file;source=ext;
- $('filename').hidden=false;
- $('filename').textContent=name+' · '+Math.ceil(file.size/1024).toLocaleString('id-ID')+' KB dari maks. '+mib(limit);
- const glyph=glyphs.get(source);
- $('pick').dataset.format=source;
- if(glyph&&glyph.toUpperCase()!==short(source))$('pick').dataset.glyph=glyph;
- $('pick').textContent=short(source);$('pick').setAttribute('aria-label','Ganti file '+short(source));
+ if(file.size>limit)throw Error('File '+short(ext)+' melebihi batas '+mib(limit)+'.');
+ return ext;
+}
+function choose(files){
+ if(!files.length)return;
+ resetSelection();
+ if(!api){message('Format belum siap. Muat ulang halaman.');return;}
+ const entries=[];
+ const multiple=files.length>1;
+ for(const file of files){
+  try{entries.push({file,source:fileSource(file)});}
+  catch(error){message((multiple?file.name+' — ':'')+error.message);return;}
+ }
+ targets=commonTargets(entries);
+ fileList.classList.toggle('multiple',multiple);
+ selected=entries.map(entry=>createEntry(entry,multiple));
+ const pick=$('pick'),{file,source}=entries[0];
+ pick.classList.add('selected');
+ if(multiple){
+  pick.textContent=files.length+' file';
+  pick.setAttribute('aria-label','Ganti '+files.length+' file');
+ }else{
+  const glyph=glyphs.get(source);
+  pick.dataset.format=source;
+  if(glyph&&glyph.toUpperCase()!==short(source))pick.dataset.glyph=glyph;
+  pick.textContent=short(source);pick.setAttribute('aria-label','Ganti file '+short(source));
+  $('filename').hidden=false;
+  $('filename').textContent=file.name+' · '+Math.ceil(file.size/1024).toLocaleString('id-ID')+' KB dari maks. '+mib(limitOf(source));
+ }
  renderTargets();
- const active=api.pairs[source]||[];
- if(active.length===1&&targetsOf(source).length===1)pickTarget(active[0],null);
- else message(active.length?'':'Tidak ada format hasil untuk '+short(source)+' di server ini. Lihat Bantuan & batasan.');
- return true;
+ if(targets.length===1&&!targets[0].reason)pickTarget(targets[0].fmt,null);
+ else if(!targets.some(choice=>!choice.reason))message(multiple?'File yang dipilih tidak punya format hasil aktif yang sama.':'Tidak ada format hasil aktif untuk '+short(source)+'. Lihat Bantuan & batasan.');
 }
 function setBusy(on){busy=on;for(const id of ['pick','guard'])$(id).disabled=on;for(const b of $('targets').querySelectorAll('button'))b.disabled=on;updateConvert();}
 async function convert(){
- if(busy||!selected||!target||pending())return;
- detach();setBusy(true);message('Mengunggah…');
- const file=selected,src=source,tgt=target;
+ if(busy||!target)return;
+ const entries=selected.filter(needsUpload);
+ if(!entries.length)return;
+ setBusy(true);
+ const tgt=target;
  try{
-  const params=new URLSearchParams({source:src,target:tgt});
-  if(hasOption('formula_guard'))params.set('formula_guard',$('guard').checked?'1':'0');
-  const kode=await upload(params,file);
-  const job={kode,nama:file.name,source:src,target:tgt,dibuat:new Date().toISOString(),status:'queued'};
-  current=job;
-  $('copyCode').hidden=false;
-  if(!saveJob(job))$('copyStatus').textContent='Riwayat tidak bisa disimpan. Salin kode tugas untuk membuka hasil nanti.';
-  message('Menunggu antrean.');
- }catch(error){message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
- finally{setBusy(false);refresh();}
+  for(const [index,entry] of entries.entries()){
+   const {file,source}=entry;
+   const label=selected.length>1?'Mengunggah '+(index+1)+' dari '+entries.length+' file':'Mengunggah';
+   message(label+'…');
+   const params=new URLSearchParams({source,target:tgt});
+   if(usesGuard(source))params.set('formula_guard',$('guard').checked?'1':'0');
+   entry.error='';entry.feedback.textContent='';
+   try{
+    const kode=await upload(params,file,label);
+    const job={kode,nama:file.name,source,target:tgt,dibuat:new Date().toISOString(),status:'queued'};
+    entry.job=job;
+    if(!saveJob(job))entry.feedback.textContent='Riwayat tidak bisa disimpan. Salin kode tugas untuk membuka hasil nanti.';
+    renderEntry(entry);
+    refresh();
+   }catch(error){
+    entry.error=error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.';
+    renderEntry(entry);
+    if(error.status===429)break;
+   }
+  }
+ }finally{message('');setBusy(false);}
 }
 $('pick').onclick=()=>{if(!busy)$('fileInput').click();};
-$('fileInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';await ready;if(busy)return;if(files.length!==1){message('Pilih satu file saja.');return;}choose(files[0]);};
+$('fileInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';await ready;if(!busy)choose(files);};
 $('convert').onclick=convert;
-$('copyCode').onclick=()=>{
- const job=current;
- if(job)copyCode(job.kode,text=>{if(current===job)$('copyStatus').textContent=text;});
-};
-$('download').onclick=downloadCurrent;
-$('guard').onchange=()=>{detach();updateConvert();};
+$('guard').onchange=()=>{clearResults();updateNotes();updateConvert();};
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('dragging');});
 $('dropzone').addEventListener('dragenter',e=>{e.preventDefault();if(!busy)$('dropzone').classList.add('dragging');});
 $('dropzone').addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=busy?'none':'copy';});
 $('dropzone').addEventListener('dragleave',e=>{if(!$('dropzone').contains(e.relatedTarget))$('dropzone').classList.remove('dragging');});
-$('dropzone').addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();$('dropzone').classList.remove('dragging');if(busy)return;const files=[...(e.dataTransfer?.files||[])];await ready;if(busy)return;if(files.length!==1){message('Tarik satu file saja.');return;}choose(files[0]);});
+$('dropzone').addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();$('dropzone').classList.remove('dragging');if(busy)return;const files=[...(e.dataTransfer?.files||[])];await ready;if(!busy)choose(files);});
 </script></body></html>
