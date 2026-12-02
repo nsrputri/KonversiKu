@@ -11,11 +11,6 @@ dihapus otomatis 24 jam setelah selesai.
   tombol unduh untuk hasil yang masih tersedia. Masukkan kode tugas untuk membuka
   hasil dari browser atau perangkat lain. Hapus pada kartu hanya menghapus entri
   dari riwayat browser.
-- **Admin** (`/admin/`) menampilkan jumlah tugas menurut status dan total konversi
-  berhasil serta gagal. Akses HTTP Basic aktif saat layanan API memiliki
-  `KONVERSIKU_ADMIN_USER` dan `KONVERSIKU_ADMIN_PASSWORD_FILE`, berupa jalur
-  absolut ke berkas kata sandi yang hanya bisa dibaca akun layanan. Gunakan
-  kredensial ASCII dan akses melalui HTTPS atau tunnel SSH.
 
 ## Format dan batas ukuran
 
@@ -40,7 +35,7 @@ sampai 9.
 
 ## Arsitektur
 
-- `app.py` + `konversiku/`: API FastAPI dan halaman Konversi, Riwayat, dan Admin.
+- `app.py` + `konversiku/`: API FastAPI dan halaman Konversi dan Riwayat.
 - PostgreSQL menyimpan status tugas (kode tugas hanya disimpan sebagai SHA-256).
 - Redis + Celery mengantre tugas; pekerja Celery menjalankan mesin konversi.
 - Pandoc dan LibreOffice dipanggil sebagai proses terpisah dengan batas waktu dan memori.

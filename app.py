@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
-from konversiku import admin_api, jobs_api, ops_api, registry, tools
+from konversiku import jobs_api, ops_api, registry, tools
 from konversiku.common import ConversionError
 from konversiku.web import NO_STORE, PAGE_HEADERS, error
 
@@ -49,7 +49,7 @@ async def database_error(_request: Request, exc: psycopg.Error):
 
 @app.exception_handler(HTTPException)
 async def http_error(_request: Request, exc: HTTPException):
-    return error(exc.status_code, str(exc.detail), exc.headers)
+    return error(exc.status_code, str(exc.detail))
 
 
 @app.exception_handler(RequestValidationError)
@@ -109,7 +109,6 @@ for _name, _type in ICONS.items():
 
 app.include_router(jobs_api.router)
 app.include_router(ops_api.router)
-app.include_router(admin_api.router)
 
 if os.environ.get("KONVERSIKU_SYNC_ENDPOINT") == "1":
     from konversiku import sync_api

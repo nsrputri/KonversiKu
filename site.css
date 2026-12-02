@@ -50,13 +50,3 @@ button:disabled{cursor:not-allowed;opacity:.65}
 .folder-tools .get{background:var(--deep);color:#fff}
 .folder-tools .get:hover{background:var(--shade)}
 @media(max-width:580px){.folder-grid{grid-template-columns:1fr;gap:20px}.codeform label{flex-basis:100%}}
-
-.admin-page h2{margin:26px 0 10px;font-size:18px}
-.admin-totals,.admin-status{margin:0;display:grid;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.admin-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
-.admin-totals div{padding:16px 20px}
-.admin-totals div+div{border-left:1px solid var(--line)}
-.admin-page dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.admin-totals dd{font-size:clamp(1.6rem,7vw,2.5rem);line-height:1.2}
-.admin-status div{display:flex;justify-content:space-between;gap:12px;padding:10px 20px}
-.admin-status div+div{border-top:1px solid var(--line)}
