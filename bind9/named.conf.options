@@ -1,0 +1,19 @@
+options {
+    directory "/var/cache/bind";
+
+    
+    allow-query { any; };
+
+    
+    listen-on port 53 { any; };
+    listen-on-v6 { none; };
+
+    
+    forwarders {
+        8.8.8.8;
+        1.1.1.1;
+    };
+
+    dnssec-validation no;
+    auth-nxdomain no;
+};

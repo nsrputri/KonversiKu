@@ -1,0 +1,4 @@
+zone "konversiku.local" {
+    type master;
+    file "/etc/bind/zones/db.konversiku.local";
+};

@@ -1,0 +1,18 @@
+$TTL    604800
+@       IN      SOA     ns1.konversiku.local. admin.konversiku.local. (
+                              3         ; Serial 
+                         604800         ; Refresh
+                          86400         ; Retry
+                        2419200         ; Expire
+                         604800 )       ; Negative Cache TTL
+;
+; Name Server
+@       IN      NS      ns1.konversiku.local.
+
+; A Records untuk Name Server dan Domain Utama
+ns1     IN      A       10.33.109.96
+@       IN      A       10.33.109.96
+
+; Subdomain Tambahan
+web     IN      A       10.33.109.96
+api     IN      A       10.33.109.96
