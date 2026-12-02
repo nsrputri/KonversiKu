@@ -6,6 +6,12 @@ dikerjakan **pekerja terpisah lewat antrean**, dan hasilnya bisa diunduh dari **
 perangkat lain** dengan kode itu. File asli dihapus begitu konversi selesai, dan hasil
 dihapus otomatis 24 jam setelah selesai.
 
+- **Konversi** (`/`) menerima unggahan dan menampilkan kemajuan tugas terbaru.
+- **Riwayat** (`/riwayat`) menampilkan tugas di browser ini, waktu kedaluwarsa, dan
+  tombol unduh untuk hasil yang masih tersedia. Masukkan kode tugas untuk membuka
+  hasil dari browser atau perangkat lain. Hapus pada kartu hanya menghapus entri
+  dari riwayat browser.
+
 ## Format dan batas ukuran
 
 72 pasangan konversi. Batas dihitung biner (1 MiB = 1.048.576 byte) dan ditentukan dari
@@ -29,7 +35,7 @@ sampai 9.
 
 ## Arsitektur
 
-- `app.py` + `konversiku/`: API FastAPI dan UI satu halaman (`index.html`).
+- `app.py` + `konversiku/`: API FastAPI dan halaman Konversi dan Riwayat.
 - PostgreSQL menyimpan status tugas (kode tugas hanya disimpan sebagai SHA-256).
 - Redis + Celery mengantre tugas; pekerja Celery menjalankan mesin konversi.
 - Pandoc dan LibreOffice dipanggil sebagai proses terpisah dengan batas waktu dan memori.

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riwayat KonversiKu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="history-page">
+<header>
+<a class="brand" href="/">Konversi<span>Ku</span>.</a>
+<nav aria-label="Halaman utama"><a href="/">Konversi</a><a href="/riwayat" aria-current="page">Riwayat</a></nav>
+</header>
+<main>
+<h1>Riwayat konversi</h1>
+<p>Hasil bisa diunduh selama 24 jam sejak konversi selesai. Riwayat tersimpan di browser ini.</p>
+<form id="codeForm" class="codeform">
+<label for="codeInput">Punya kode tugas?</label>
+<input id="codeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tempel kode tugas" required>
+<button id="codeCheck" type="submit">Cek kode</button>
+</form>
+<p id="status" class="history-status" role="status"></p>
+<section id="jobEmpty" class="history-empty" hidden>
+<h2>Belum ada konversi di browser ini</h2>
+<a class="button primary" href="/">Konversi file</a>
+</section>
+<ul id="jobList" class="folder-grid" aria-label="Tugas di browser ini"></ul>
+<noscript><p>Aktifkan JavaScript untuk melihat riwayat konversi.</p></noscript>
+</main>
+
+<template id="folderCard">
+<li class="folder">
+  <article class="folder-front">
+    <span class="folder-decoration" aria-hidden="true"></span>
+    <div class="folder-info">
+      <div class="folder-meta"><span class="formats"></span><span class="job-state"></span></div>
+      <h2></h2>
+      <p class="job-detail" hidden><span></span> <time></time></p>
+    </div>
+    <div class="folder-tools">
+      <button class="get" type="button" hidden>Unduh</button>
+      <button class="copy" type="button">Salin kode</button>
+      <button class="remove" type="button">Hapus</button>
+    </div>
+  </article>
+</li>
+</template>
+<script type="module">
+import {ApiError, CODE_RE, copyCode, downloadJob, expireJob, fetchStatus,
+        historyChanged, loadJobs, removeJob, saveJob, watchJobs} from '/jobs.js';
+
+const $ = id => document.getElementById(id);
+const list = $('jobList');
+const cards = new Map();
+const labels = {memuat:'Memeriksa',queued:'Menunggu',processing:'Diproses',success:'Selesai',
+                failed:'Gagal',expired:'Kedaluwarsa',hilang:'Tidak ditemukan'};
+const dates = new Intl.DateTimeFormat('id-ID', {dateStyle:'medium',timeStyle:'short'});
+let jobs = [];
+const loadError = 'Status gagal dimuat. Mencoba lagi…';
+const message = text => { $('status').textContent = text; };
+
+const refresh = watchJobs(() => jobs, job => {
+  updateCard(job);
+  if ($('status').textContent === loadError) message('');
+}, () => {
+  if (!$('status').textContent) message(loadError);
+});
+
+function updateCard(job) {
+  const card = cards.get(job.kode);
+  if (!card) return;
+  const state = card.querySelector('.job-state');
+  const label = labels[job.status] || 'Status belum tersedia';
+  state.textContent = job.status === 'queued' && job.posisi_antrean ? label + ' · ' + job.posisi_antrean : label;
+  card.querySelector('.get').hidden = job.status !== 'success';
+  const detail = card.querySelector('.job-detail');
+  const time = detail.querySelector('time');
+  const expiry = job.status === 'success' ? Date.parse(job.kedaluwarsa) : NaN;
+  detail.hidden = !Number.isFinite(expiry) && !job.pesan;
+  detail.querySelector('span').textContent = Number.isFinite(expiry) ? 'Tersedia sampai' : job.pesan || '';
+  time.textContent = Number.isFinite(expiry) ? dates.format(expiry) : '';
+  if (Number.isFinite(expiry)) time.dateTime = job.kedaluwarsa;
+  else time.removeAttribute('datetime');
+}
+
+function createCard(job) {
+  const card = $('folderCard').content.firstElementChild.cloneNode(true);
+  const name = job.nama || 'Hasil dari kode tugas';
+  card.dataset.format = job.target;
+  card.querySelector('h2').textContent = name;
+  card.querySelector('.formats').textContent = (job.source + ' → ' + job.target).toUpperCase();
+  const get = card.querySelector('.get');
+  get.setAttribute('aria-label', 'Unduh hasil ' + name);
+  get.onclick = async () => {
+    get.disabled = true;
+    try { await downloadJob(job); }
+    catch (error) {
+      if (error.status === 410 || error.status === 404) { expireJob(job, error); updateCard(job); }
+      message(error instanceof ApiError ? error.message : 'Koneksi gagal. Coba lagi.');
+    } finally { get.disabled = false; }
+  };
+  const copy = card.querySelector('.copy');
+  copy.setAttribute('aria-label', 'Salin kode tugas ' + name);
+  copy.onclick = () => copyCode(job.kode, message);
+  const remove = card.querySelector('.remove');
+  remove.setAttribute('aria-label', 'Hapus ' + name + ' dari riwayat browser ini');
+  remove.onclick = () => {
+    if (!removeJob(job.kode)) { message('Riwayat gagal dihapus. Coba lagi.'); return; }
+    const next = card.nextElementSibling || card.previousElementSibling;
+    jobs = jobs.filter(item => item !== job);
+    renderJobs();
+    (next?.querySelector('.remove') || $('codeInput')).focus();
+    message('Tugas dihapus dari riwayat browser ini.');
+  };
+  return card;
+}
+
+function renderJobs() {
+  const visible = new Set(jobs.map(job => job.kode));
+  for (const [kode, card] of cards) {
+    if (!visible.has(kode)) { card.remove(); cards.delete(kode); }
+  }
+  jobs.forEach((job, index) => {
+    if (!cards.has(job.kode)) {
+      const card = createCard(job);
+      list.insertBefore(card, list.children[index] || null);
+      cards.set(job.kode, card);
+    }
+    updateCard(job);
+  });
+  $('jobEmpty').hidden = jobs.length > 0;
+}
+
+function syncJobs() {
+  const known = new Map(jobs.map(job => [job.kode, job]));
+  jobs = loadJobs().map(job => known.get(job.kode) || job);
+  renderJobs();
+  refresh();
+}
+
+$('codeForm').onsubmit = async event => {
+  event.preventDefault();
+  const input = $('codeInput'), check = $('codeCheck'), kode = input.value.trim();
+  if (!CODE_RE.test(kode)) { message('Kode tugas tidak valid. Periksa kembali kode yang ditempel.'); return; }
+  input.readOnly = check.disabled = true;
+  let saved = true;
+  try {
+    const data = await fetchStatus(kode);
+    if (data.status === 'hilang') { message(data.pesan); return; }
+    let job = jobs.find(item => item.kode === kode);
+    if (!job) {
+      job = {kode, nama:'', source:data.source, target:data.target, dibuat:data.dibuat || ''};
+      jobs.unshift(job);
+      saved = saveJob(job);
+    }
+    Object.assign(job, data);
+    renderJobs();
+    input.value = '';
+    message(saved ? (job.pesan || 'Status tugas ' + (labels[job.status] || 'belum tersedia') + '.')
+                  : 'Riwayat browser tidak bisa disimpan. Simpan kode untuk membukanya lagi.');
+    refresh();
+  } catch (error) {
+    message(error instanceof ApiError ? error.message : 'Koneksi gagal. Coba lagi.');
+  } finally { input.readOnly = check.disabled = false; }
+};
+
+window.addEventListener('storage', event => { if (historyChanged(event)) syncJobs(); });
+syncJobs();
+</script>
+</body>
+</html>

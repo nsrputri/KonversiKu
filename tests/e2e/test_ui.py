@@ -103,6 +103,10 @@ class View:
         self.page.goto(self.url)
         self.page.wait_for_selector('#fileInput[accept*=".rst"]', state="attached")
 
+    def history(self):
+        self.page.get_by_role("link", name="Riwayat", exact=True).click()
+        self.page.wait_for_url("**/riwayat", wait_until="load")
+
     def choose(self, name, data, mime="application/octet-stream"):
         with self.page.expect_file_chooser() as chooser:
             self.page.click("#pick")
@@ -189,7 +193,7 @@ def test_initial_wheel_visible(ui):
     for ext in (".txt", ".md", ".markdown", ".rtf", ".html", ".htm", ".rst", ".tex", ".docx", ".pdf",
                 ".csv", ".tsv", ".json", ".yaml", ".yml", ".xml"):
         assert ext in accept.split(","), ext
-    assert view.page.is_visible("#codeInput")
+    assert view.page.get_by_role("link", name="Riwayat", exact=True).is_visible()
     view.shot("01_awal_1024")
     view.page.click("#help summary")
     help_text = view.page.text_content("#help")
@@ -212,8 +216,11 @@ def test_markdown_two_targets_from_same_input(ui):
     assert "LibreOffice" in view.notes()          # peringatan terlihat sebelum konversi
     data, name = view.convert_and_download()
     assert name == "catatan_hasil.pdf" and "Judul Utama" in text_of("pdf", data)
-    assert view.page.locator("#jobList li").count() >= 2   # dua tugas dari satu file
     view.shot("03_md_ke_pdf")
+    view.history()
+    assert view.page.locator("#jobList li").count() == 2   # dua tugas dari satu file
+    view.page.locator("#jobList li time").first.wait_for()
+    assert "Tersedia sampai" in view.page.text_content("#jobList")
 
 
 def test_csv_picker_json_then_tsv(ui):
@@ -348,6 +355,8 @@ def test_html_result_downloaded_and_names_are_text(ui):
     data, name = view.convert_and_download()
     assert view.page.url == before and name.endswith("_hasil.html")
     assert b"<script" not in data and b"&lt;script&gt;" in data
+    view.history()
+    assert evil in view.page.text_content("#jobList")
     assert view.page.locator("#jobList img").count() == 0
 
 
@@ -439,6 +448,7 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     first.close()                                    # browser ditutup setelah unggahan selesai
 
     second = ui()
+    second.history()
     assert second.page.locator("#jobList li").count() == 0   # perangkat/sesi lain: daftar kosong
     second.page.fill("#codeInput", f"  {kode}  ")
     second.page.click("#codeCheck")
@@ -451,6 +461,49 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     second.shot("07_unduh_dengan_kode")
 
 
+def test_history_folders_match_the_download_format(ui):
+    from konversiku.registry import MEDIA_TYPES
+
+    view = ui(width=320)
+    sources = {
+        "txt": "docx", "docx": "txt", "pdf": "txt", "html": "txt",
+        "md": "txt", "rtf": "txt", "rst": "txt", "tex": "txt",
+        "csv": "json", "tsv": "csv", "json": "csv", "yaml": "json", "xml": "json",
+    }
+    assert sources.keys() == MEDIA_TYPES.keys()
+    records = [
+        {"kode": f"{number:043d}", "nama": f"tugas-{target}.{source}",
+         "source": source, "target": target, "dibuat": ""}
+        for number, (target, source) in enumerate(sources.items())
+    ]
+    view.page.evaluate("([key, records]) => localStorage.setItem(key, JSON.stringify(records))",
+                       [STORE, records])
+    view.page.route("**/api/jobs/status", lambda route: route.fulfill(json={"status": "expired"}))
+    view.history()
+
+    motifs = set()
+    for target in sources:
+        decoration = view.page.locator(f'[data-format="{target}"] .folder-front > .folder-decoration')
+        assert decoration.get_attribute("aria-hidden") == "true"
+        motif = decoration.evaluate("""el => [
+            getComputedStyle(el).backgroundImage,
+            getComputedStyle(el, '::before').content,
+            getComputedStyle(el, '::after').content,
+        ]""")
+        assert motif[0] != "none"
+        if target == "pdf":
+            assert motif[1] == '"PDF"'
+        motifs.add(tuple(motif))
+    assert len(motifs) == len(sources)
+
+    for width, columns in ((320, 1), (560, 2), (850, 3), (1120, 3), (1440, 3)):
+        view.page.set_viewport_size({"width": width, "height": 900})
+        assert view.page.locator(".folder-grid").evaluate(
+            "grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length"
+        ) == columns
+        assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_corrupted_local_storage_does_not_break_page(ui):
     from konversiku import jobs
 
@@ -459,16 +512,17 @@ def test_corrupted_local_storage_does_not_break_page(ui):
     view.page.evaluate("key => localStorage.setItem(key, '{rusak')", STORE)
     view.open()
     assert view.page.locator(".wheel").is_visible()
+    view.history()
     assert view.page.locator("#jobList li").count() == 0
     unknown, _ = jobs.new_code()
     view.page.evaluate("([key, kode]) => localStorage.setItem(key, JSON.stringify(["
                        "{kode, nama: 'lama.md', source: 'md', target: 'pdf', dibuat: '2026-11-01'}, 42]))",
                        [STORE, unknown])
-    view.open()
+    view.page.reload()
     item = view.page.locator("#jobList li")
     item.first.wait_for(timeout=30_000)
     assert item.count() == 1
-    view.page.wait_for_function("() => document.querySelector('#jobList li').textContent.includes('kedaluwarsa')")
+    view.page.wait_for_function("() => document.querySelector('#jobList li').textContent.includes('Tidak ditemukan')")
     item.locator("button.remove").click()
     assert view.page.locator("#jobList li").count() == 0
     assert view.page.evaluate("key => localStorage.getItem(key)", STORE) == "[]"
@@ -484,6 +538,7 @@ def test_double_click_creates_one_job(ui):
     view.page.wait_for_selector("#jobBox:not([hidden])", timeout=60_000)
     view.page.wait_for_timeout(500)
     assert len(posts) == 1
+    view.history()
     assert view.page.locator("#jobList li").count() == 1
 
 
@@ -499,3 +554,6 @@ def test_expired_job_shows_clear_message(ui):
     view.submit()
     view.wait_status("kedaluwarsa", timeout=30_000)
     assert view.page.is_hidden("#download")
+    view.history()
+    view.page.get_by_text("Kedaluwarsa", exact=True).wait_for()
+    assert view.page.locator("#jobList button.get").is_hidden()

@@ -67,6 +67,21 @@ def home():
     return FileResponse(Path(__file__).with_name("index.html"), headers=PAGE_HEADERS)
 
 
+@app.get("/riwayat")
+def history():
+    return FileResponse(Path(__file__).with_name("riwayat.html"), headers=PAGE_HEADERS)
+
+
+@app.get("/site.css")
+def site_styles():
+    return FileResponse(Path(__file__).with_name("site.css"), media_type="text/css", headers=NO_STORE)
+
+
+@app.get("/jobs.js")
+def job_script():
+    return FileResponse(Path(__file__).with_name("jobs.js"), media_type="text/javascript", headers=NO_STORE)
+
+
 # Ikon situs (folder ikon/). Hanya nama di daftar ini yang disajikan, di root karena browser
 # meminta /favicon.ico dan /apple-touch-icon.png langsung; tidak ada folder statis yang dibuka.
 ICON_DIR = Path(__file__).with_name("ikon")
