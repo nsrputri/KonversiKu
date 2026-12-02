@@ -461,6 +461,29 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     second.shot("07_unduh_dengan_kode")
 
 
+def test_history_folders_match_the_download_format(ui):
+    view = ui(width=320)
+    formats = [
+        ("docx", "word", "W"), ("pdf", "pdf", "PDF"), ("html", "html", "</>"),
+        ("csv", "sheet", "X"), ("tsv", "sheet", "X"),
+    ]
+    records = [
+        {"kode": f"{number:043d}", "nama": f"tugas-{target}.txt",
+         "source": "txt", "target": target, "dibuat": ""}
+        for number, (target, _, _) in enumerate(formats)
+    ]
+    view.page.evaluate("([key, records]) => localStorage.setItem(key, JSON.stringify(records))",
+                       [STORE, records])
+    view.page.route("**/api/jobs/status", lambda route: route.fulfill(json={"status": "expired"}))
+    view.history()
+
+    for target, tone, mark in formats:
+        folder = view.page.locator("#jobList li").filter(has_text=f"tugas-{target}.txt")
+        assert folder.get_attribute("data-tone") == tone
+        assert folder.locator(".folder-mark").text_content() == mark
+    assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_corrupted_local_storage_does_not_break_page(ui):
     from konversiku import jobs
 

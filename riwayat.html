@@ -31,9 +31,9 @@
 
 <template id="folderCard">
 <li class="folder">
-  <span class="folder-paper" aria-hidden="true"></span>
   <article class="folder-front">
     <div class="folder-info">
+      <div class="folder-art" aria-hidden="true"><span class="folder-mark"></span></div>
       <div class="folder-meta"><span class="formats"></span><span class="job-state"></span></div>
       <h2></h2>
       <p class="job-detail" hidden><span></span> <time></time></p>
@@ -55,8 +55,11 @@ const list = $('jobList');
 const cards = new Map();
 const labels = {memuat:'Memeriksa',queued:'Menunggu',processing:'Diproses',success:'Selesai',
                 failed:'Gagal',expired:'Kedaluwarsa',hilang:'Tidak ditemukan'};
-const tones = {pdf:'coral',csv:'green',tsv:'green',json:'aqua',yaml:'aqua',xml:'aqua',
-               md:'gold',rtf:'gold',html:'orange',rst:'orange',tex:'orange'};
+const folderArt = new Map(Object.entries({
+  docx:['word','W'], pdf:['pdf','PDF'], html:['html','</>'], csv:['sheet','X'], tsv:['sheet','X'],
+  json:['aqua','JSON'], yaml:['aqua','YAML'], xml:['aqua','XML'],
+  md:['gold','MD'], rtf:['gold','RTF'], rst:['gold','RST'], tex:['gold','TEX'],
+}));
 const dates = new Intl.DateTimeFormat('id-ID', {dateStyle:'medium',timeStyle:'short'});
 let jobs = [];
 const loadError = 'Status gagal dimuat. Mencoba lagi…';
@@ -89,10 +92,11 @@ function updateCard(job) {
 function createCard(job) {
   const card = $('folderCard').content.firstElementChild.cloneNode(true);
   const name = job.nama || 'Hasil dari kode tugas';
-  card.dataset.tone = tones[job.target] || 'blue';
+  const [tone, mark] = folderArt.get(job.target) ?? ['blue', job.target.toUpperCase()];
+  card.dataset.tone = tone;
+  card.querySelector('.folder-mark').textContent = mark;
   card.querySelector('h2').textContent = name;
   card.querySelector('.formats').textContent = (job.source + ' → ' + job.target).toUpperCase();
-  card.querySelector('.folder-paper').textContent = job.target.toUpperCase();
   const get = card.querySelector('.get');
   get.setAttribute('aria-label', 'Unduh hasil ' + name);
   get.onclick = async () => {
