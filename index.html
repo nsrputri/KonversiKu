@@ -6,23 +6,94 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#a73e1e">
+<meta name="theme-color" content="#f8f7fc">
 <link rel="stylesheet" href="/site.css">
 <style>
-.workspace{display:grid;grid-template-columns:1.3fr 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.zone{min-height:380px;padding:32px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-right:1px solid var(--line);background:var(--surface);transition:background .15s}
-.zone.dragging{background:var(--wash);outline:3px dashed var(--accent);outline-offset:-12px}
-.side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}
-.file{font-weight:650;overflow-wrap:anywhere}
-.status{padding:12px 16px;border-radius:8px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
-.wheel{width:280px;height:280px;flex:none;position:relative;border:1px solid var(--line);border-radius:50%;background:var(--wash);margin:0 auto}
-.wheel::before{content:'';position:absolute;inset:32px;border:1px dashed #b6bcab;border-radius:50%;pointer-events:none}
-.hub{position:absolute;inset:96px;padding:4px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:1px solid var(--line);z-index:1}
-#targets{position:absolute;inset:0;pointer-events:none}
-.choice{position:absolute;width:64px;height:44px;min-height:44px;padding:2px;font-size:13px;border-radius:12px;pointer-events:auto}
-.choice[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
-.choice.off{opacity:.55;text-decoration:line-through;cursor:help}
-.choice.more{font-size:12px;font-weight:600}
+.conversion-page{
+ --bg:#f8f7fc;--surface:#fcfcff;--ink:#232742;--muted:#575d75;
+ --accent:#654b91;--line:#dedfeb;--wash:#f0edf9;--focus:#573c86;
+ min-height:100svh;
+ background:
+  radial-gradient(ellipse 32rem 26rem at 29% 48%, #d6f3eab3, transparent 100%),
+  radial-gradient(ellipse 38rem 28rem at 64% 25%, #eee2f8b3, transparent 100%),
+  radial-gradient(ellipse 40rem 27rem at 49% 68%, #e0edfcc9, transparent 100%),
+  var(--bg);
+}
+.conversion-page nav a:hover,.conversion-page nav a[aria-current=page]{background:#eee7f8;color:#513977}
+.workspace{
+ display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);overflow:hidden;
+ border:1px solid #fff;border-radius:24px;background:#ffffff69;
+ box-shadow:0 18px 50px -34px #51467f7a;
+}
+.zone{
+ min-height:414px;padding:28px 20px;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;border-right:1px solid var(--line);
+ background:radial-gradient(ellipse at 50% 36%,#ffffffd9,#ffffff0d 78%);
+ transition:background-color .16s;
+}
+.zone.dragging{background-color:var(--wash);outline:3px dashed var(--accent);outline-offset:-10px}
+.side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0;background:#ffffff75}
+.file{font-size:17px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.status{padding:12px 16px;border:1px solid #e8e1f1;border-radius:12px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
+.wheel{
+ position:relative;isolation:isolate;flex:none;width:min(100%,330px);aspect-ratio:1;
+ border-radius:50%;margin:0 auto 10px;background:#f2f3fa;
+ box-shadow:0 12px 30px -13px #7469a06b;
+}
+.wheel-rims{position:absolute;inset:0;pointer-events:none}
+.wheel-rims span{
+ position:absolute;inset:0;border-radius:50%;border:1px solid #ffffffe0;
+ background:
+  radial-gradient(ellipse at 13% 25%,#c9efe5a0,transparent 44%),
+  radial-gradient(ellipse at 25% 85%,#ddd6f6bd,transparent 48%),
+  radial-gradient(ellipse at 89% 67%,#f4dfeda0,transparent 42%),
+  linear-gradient(148deg,#fafcff,#e8edf6);
+ box-shadow:inset 0 2px 1px #fffc,inset 0 -4px 9px -6px #7483aa66,0 4px 8px -4px #7483aa58;
+}
+.wheel-rims span:nth-child(2){inset:6%}
+.wheel-rims span:nth-child(3){inset:12%;opacity:.88}
+.wheel-rims span:nth-child(4){inset:18%;opacity:.82}
+.hub{
+ position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);
+ display:grid;place-content:center;justify-items:center;gap:4px;
+ width:30%;aspect-ratio:1;padding:4px;border:1px solid #fff;border-radius:50%;
+ background:linear-gradient(145deg,var(--paper,#fff),#edf1fb);
+ color:var(--deep,var(--ink));font-size:13px;font-weight:750;line-height:1.15;
+ box-shadow:inset 0 2px 2px #fffe,0 5px 14px #6c79933d;
+}
+.hub::before{content:"↑";color:var(--accent);font-size:25px;font-weight:700;line-height:1}
+.hub[data-glyph]::before{content:attr(data-glyph);color:inherit;font-size:23px;font-weight:800}
+.hub[data-format]:not([data-glyph]){font-size:20px}
+.hub[data-format]:not([data-glyph])::before{content:none}
+#targets{position:absolute;z-index:2;inset:0;pointer-events:none}
+.choice{
+ position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+ display:grid;place-content:center;justify-items:center;gap:3px;
+ width:clamp(48px,17.4%,58px);aspect-ratio:1;min-width:44px;min-height:44px;
+ padding:3px;border:1px solid #fff;border-radius:14px;
+ color:var(--deep,#2c3654);font-size:10px;font-weight:750;line-height:1;
+ background:linear-gradient(148deg,var(--paper,#f9fbff),var(--tile-end,var(--tab,#e2e8f8)));
+ box-shadow:inset 0 1px 2px #fff,0 4px 9px #58678632;
+ transition:transform .16s ease-out,box-shadow .16s ease-out,border-color .16s ease-out;
+}
+.choice-mark{font-size:23px;font-weight:850;letter-spacing:-.04em;line-height:1}
+.choice:is([data-format=html],[data-format=json],[data-format=xml]) .choice-mark{font:800 19px/1 ui-monospace,monospace}
+.choice:is([data-format=rtf],[data-format=tex]) .choice-mark{font:italic 750 21px/1 Georgia,serif}
+.choice[data-format=pdf] .choice-mark{font-size:16px;letter-spacing:0}
+.choice[aria-pressed=true]{--tile-end:var(--shade);border-color:var(--deep);box-shadow:inset 0 1px #fff,0 0 0 2px var(--deep),0 5px 11px #655c9044}
+.choice:focus-visible{z-index:2;outline-offset:2px}
+.choice.off{filter:saturate(.45);border-style:dashed;text-decoration:line-through;cursor:help}
+@media(hover:hover){
+ .choice:not(:disabled):not(.off):hover{
+  z-index:2;--tile-end:var(--shade,#cad7ee);
+  border-color:var(--tab,#c9d5ef);
+  box-shadow:inset 0 1px 2px #fff,0 0 0 4px var(--tab,#e2e8f8),0 8px 16px #59668252;
+ }
+ .choice[aria-pressed=true]:not(:disabled):not(.off):hover{border-color:var(--deep);box-shadow:0 0 0 2px var(--deep),0 7px 15px #59668252}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .choice:not(:disabled):not(.off):hover{transform:translate(-50%,-50%) scale(1.08)}
+}
 .notes{margin:0;padding:0 0 0 18px;font-size:13px;color:var(--muted)}
 .notes li{margin:2px 0;overflow-wrap:anywhere}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
@@ -41,9 +112,9 @@ summary:focus-visible{outline:3px solid var(--focus)}
 #help h3{font-size:14px;margin:12px 0 0}
 @media(max-width:660px){.workspace{grid-template-columns:1fr}.zone{border-right:0;border-bottom:1px solid var(--line);min-height:350px;padding:24px}.side{padding:24px}}
 @media(max-width:380px){header,main{padding-left:8px;padding-right:8px}.zone{padding:16px 8px}.side{padding:16px 12px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.zone,.choice{transition:none}}
 </style></head>
-<body>
+<body class="conversion-page">
 <header>
 <a class="brand" href="/">Konversi<span>Ku</span>.</a>
 <nav aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a></nav>
@@ -51,7 +122,11 @@ summary:focus-visible{outline:3px solid var(--focus)}
 <main>
 <section class="workspace" aria-label="Konverter file">
 <div id="dropzone" class="zone">
-<div class="wheel" aria-label="Area tarik file dan pilihan format hasil"><button id="pick" type="button" class="hub" aria-label="Pilih file untuk dikonversi">Pilih file</button><div id="targets" role="group" aria-label="Format hasil"></div></div>
+<div class="wheel">
+<div class="wheel-rims" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<button id="pick" type="button" class="hub" aria-label="Pilih file untuk dikonversi">Pilih file</button>
+<div id="targets" role="group" aria-label="Format hasil"></div>
+</div>
 <p id="hint" class="small">Tarik satu file ke lingkaran · batas tergantung format</p>
 <input id="fileInput" type="file" hidden>
 </div>
@@ -81,7 +156,11 @@ summary:focus-visible{outline:3px solid var(--focus)}
 import {ApiError, CODE_RE, PENDING, copyCode, downloadJob, expireJob, saveJob, watchJobs} from '/jobs.js';
 
 const $=id=>document.getElementById(id);
-const SLOTS=8,RADIUS=100,CENTER=140,BTN_W=64,BTN_H=44;
+const SLOTS=8,RADIUS=34.5;
+const glyphs=new Map(Object.entries({
+ txt:'T',md:'#',rtf:'Aa',html:'</>',rst:'§',tex:'TeX',docx:'W',pdf:'PDF',
+ csv:'X',tsv:'⇥',json:'{ }',yaml:'≡',xml:'< >',
+}));
 let api=null,selected=null,source=null,target=null,busy=false,page=0,current=null;
 const refresh=watchJobs(()=>current?[current]:[],updateCurrent,(job)=>{
  if(current===job)message('Status gagal dimuat. Mencoba lagi…');
@@ -181,7 +260,15 @@ function renderNotes(list){
  for(const text of list){const li=document.createElement('li');li.textContent=text;box.append(li);}
  box.hidden=!list.length;
 }
-function makeButton(text,label){const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=text;b.setAttribute('aria-label',label);return b;}
+function makeButton(glyph,text,label){
+ const b=document.createElement('button');
+ b.type='button';b.className='choice';b.setAttribute('aria-label',label);
+ const mark=document.createElement('span');
+ mark.className='choice-mark';mark.textContent=glyph;mark.setAttribute('aria-hidden','true');
+ b.append(mark);
+ if(glyph.toUpperCase()!==text)b.append(text);
+ return b;
+}
 function renderTargets(){
  const box=$('targets');box.replaceChildren();
  if(!source)return;
@@ -190,21 +277,21 @@ function renderTargets(){
  if(items.length<=SLOTS)pages.push(items);else for(let i=0;i<items.length;i+=SLOTS-1)pages.push(items.slice(i,i+SLOTS-1));
  page=Math.min(page,pages.length-1);
  const buttons=pages[page].map(({fmt,reason})=>{
-  const b=makeButton(short(fmt),reason?long(fmt)+' (nonaktif)':'Hasil '+long(fmt));
+  const b=makeButton(glyphs.get(fmt)??short(fmt),short(fmt),reason?long(fmt)+' (nonaktif)':'Hasil '+long(fmt));
   b.dataset.format=fmt;b.setAttribute('aria-pressed',String(fmt===target));
   if(reason){b.classList.add('off');b.setAttribute('aria-disabled','true');b.title=reason;}
   b.onclick=()=>pickTarget(fmt,reason);
   return b;
  });
  if(pages.length>1){
-  const more=makeButton('Lainnya','Format lain, halaman '+(page+1)+' dari '+pages.length);
+  const more=makeButton('···','Lainnya','Format lain, halaman '+(page+1)+' dari '+pages.length);
   more.classList.add('more');more.onclick=()=>{page=(page+1)%pages.length;renderTargets();box.querySelector('button')?.focus();};
   buttons.push(more);
  }
  buttons.forEach((b,i)=>{
   const angle=-Math.PI/2+2*Math.PI*i/buttons.length;
-  b.style.left=Math.round(CENTER+RADIUS*Math.cos(angle)-BTN_W/2)+'px';
-  b.style.top=Math.round(CENTER+RADIUS*Math.sin(angle)-BTN_H/2)+'px';
+  b.style.left=(50+RADIUS*Math.cos(angle))+'%';
+  b.style.top=(50+RADIUS*Math.sin(angle))+'%';
   box.append(b);
  });
 }
@@ -219,6 +306,7 @@ function pickTarget(fmt,reason){
 }
 function resetSelection(){
  detach();selected=null;source=null;target=null;page=0;
+ delete $('pick').dataset.format;delete $('pick').dataset.glyph;
  $('filename').textContent='Belum ada file';$('pick').textContent='Pilih file';$('pick').setAttribute('aria-label','Pilih file untuk dikonversi');
  $('guardField').hidden=true;$('jobBox').hidden=true;renderNotes([]);renderTargets();updateConvert();
 }
@@ -234,6 +322,9 @@ function choose(file){
  if(file.size>limit){message('File '+short(ext)+' melebihi batas '+mib(limit)+'.');return false;}
  selected=file;source=ext;
  $('filename').textContent=name+' · '+Math.ceil(file.size/1024).toLocaleString('id-ID')+' KB dari maks. '+mib(limit);
+ const glyph=glyphs.get(source);
+ $('pick').dataset.format=source;
+ if(glyph&&glyph.toUpperCase()!==short(source))$('pick').dataset.glyph=glyph;
  $('pick').textContent=short(source);$('pick').setAttribute('aria-label','Ganti file '+short(source));
  $('replace').hidden=false;
  renderTargets();

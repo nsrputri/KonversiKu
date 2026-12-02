@@ -186,7 +186,8 @@ DOC_TARGETS = ["txt", "rtf", "html", "rst", "tex", "docx", "pdf"]
 def test_initial_wheel_visible(ui):
     view = ui()
     box = view.page.locator(".wheel").bounding_box()
-    assert box["width"] == 280 and box["height"] == 280
+    assert box["width"] == box["height"] == 330
+    assert view.page.locator(".wheel-rims span").count() == 4
     assert view.page.is_visible("#pick") and view.page.text_content("#pick").strip() == "Pilih file"
     assert view.targets() == []
     accept = view.page.get_attribute("#fileInput", "accept")
@@ -391,8 +392,31 @@ def test_keyboard_selects_target(ui):
     assert view.page.is_enabled("#convert")
 
 
-def test_pagination_when_more_than_eight_targets(ui, server):
+def test_format_icon_hover_and_reduced_motion(ui):
     view = ui()
+    view.choose("data.csv", CSV, "text/csv")
+    selector = '#targets [data-format="json"]'
+    choice = view.page.locator(selector)
+    assert choice.locator(".choice-mark").text_content() == "{ }"
+    assert choice.get_attribute("aria-label") == "Hasil JSON"
+    width = choice.bounding_box()["width"]
+    shadow = choice.evaluate("el => getComputedStyle(el).boxShadow")
+
+    choice.hover()
+    view.page.wait_for_function(
+        "([selector, width]) => document.querySelector(selector).getBoundingClientRect().width > width * 1.05",
+        arg=[selector, width],
+    )
+    assert choice.evaluate("el => getComputedStyle(el).boxShadow") != shadow
+    assert choice.get_attribute("aria-pressed") == "false"
+
+    view.page.emulate_media(reduced_motion="reduce")
+    assert choice.bounding_box()["width"] == pytest.approx(width, abs=0.2)
+    assert choice.evaluate("el => getComputedStyle(el).boxShadow") != shadow
+
+
+def test_pagination_when_more_than_eight_targets(ui, server):
+    view = ui(width=320)
     many = ["tsv", "json", "yaml", "xml", "md", "html", "txt", "rst", "tex", "docx"]
 
     def many_targets(formats):
@@ -421,18 +445,19 @@ def test_responsive_without_overflow(ui, width):
         const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         return {
           scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
-          wheel: [wheel.left, wheel.right, wheel.width],
+          wheel: [wheel.left, wheel.right, wheel.width, wheel.height],
           inside: choices.every(c => c.left >= wheel.left - 1 && c.right <= wheel.right + 1
                                    && c.top >= wheel.top - 1 && c.bottom <= wheel.bottom + 1),
           hubFree: choices.every(c => !overlap(c, hub)),
           apart: choices.every((c, i) => choices.every((d, j) => i === j || !overlap(c, d))),
-          minHeight: Math.min(...choices.map(c => c.height)),
+          minSize: Math.min(...choices.flatMap(c => [c.width, c.height])),
         };
     }""")
     assert metrics["scroll"] <= metrics["inner"], metrics
-    assert metrics["wheel"][2] == 280 and metrics["wheel"][0] >= 0 and metrics["wheel"][1] <= width
+    left, right, diameter, height = metrics["wheel"]
+    assert 248 <= diameter <= 330 and diameter == height and 0 <= left < right <= width
     assert metrics["inside"] and metrics["hubFree"] and metrics["apart"], metrics
-    assert metrics["minHeight"] >= 44
+    assert metrics["minSize"] >= 44
     view.shot(f"06_responsif_{width}")
 
 
