@@ -482,6 +482,8 @@ def test_history_folders_match_the_download_format(ui):
         decoration = folder.locator(".folder-front > .folder-decoration")
         assert decoration.get_attribute("aria-hidden") == "true"
         assert decoration.evaluate("el => getComputedStyle(el).backgroundImage") != "none"
+        if target == "pdf":
+            assert decoration.evaluate("el => getComputedStyle(el, '::before').content") == '"PDF"'
     for width, columns in ((320, 1), (850, 3), (1120, 4)):
         view.page.set_viewport_size({"width": width, "height": 900})
         assert view.page.locator(".folder-grid").evaluate(

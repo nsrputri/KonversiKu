@@ -64,7 +64,7 @@ button:disabled{cursor:not-allowed;opacity:.65}
   --rule:color-mix(in srgb,var(--deep) 21%,transparent);
   pointer-events:none;
 }
-.folder-decoration::after{position:absolute;text-shadow:0 1px #fff8}
+.folder-decoration::before,.folder-decoration::after{position:absolute;text-shadow:0 1px #fff8}
 .folder[data-tone=word] .folder-decoration{
   background:
     linear-gradient(90deg,#3975cb32 46px,#fff0 46px),
@@ -79,9 +79,11 @@ button:disabled{cursor:not-allowed;opacity:.65}
 }
 .folder[data-tone=pdf] .folder-decoration{
   background:
-    linear-gradient(var(--rule),var(--rule)) 12px 15px / 58% 2px no-repeat,
-    linear-gradient(var(--rule),var(--rule)) 12px 25px / 39% 2px no-repeat;
+    linear-gradient(90deg,var(--rule) 54px,#fff0 54px),
+    linear-gradient(var(--rule),var(--rule)) 66px 15px / 53% 2px no-repeat,
+    linear-gradient(var(--rule),var(--rule)) 66px 25px / 36% 2px no-repeat;
 }
+.folder[data-tone=pdf] .folder-decoration::before{content:"PDF";left:10px;top:11px;font:800 18px/1.1 'Segoe UI',sans-serif}
 .folder[data-tone=pdf] .folder-decoration::after{
   content:"";top:0;right:0;width:var(--fold);height:var(--fold);
   border-radius:0 0 0 5px;background:linear-gradient(145deg,#fff9,#da9795);box-shadow:-1px 1px 3px #67212728;
