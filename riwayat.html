@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e3edf4">
 <title>Riwayat KonversiKu</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/site.css">
@@ -10,9 +11,10 @@
 <body class="history-page">
 <header>
 <a class="brand" href="/">Konversi<span>Ku</span>.</a>
-<nav aria-label="Halaman utama"><a href="/">Konversi</a><a href="/riwayat" aria-current="page">Riwayat</a></nav>
 </header>
 <main>
+<nav class="page-tabs" aria-label="Halaman utama"><a href="/">Konversi</a><a href="/riwayat" aria-current="page">Riwayat</a></nav>
+<div class="page-panel">
 <h1>Riwayat konversi</h1>
 <p>Hasil bisa diunduh selama 24 jam sejak konversi selesai. Riwayat tersimpan di browser ini.</p>
 <form id="codeForm" class="codeform">
@@ -27,6 +29,7 @@
 </section>
 <ul id="jobList" class="folder-grid" aria-label="Tugas di browser ini"></ul>
 <noscript><p>Aktifkan JavaScript untuk melihat riwayat konversi.</p></noscript>
+</div>
 </main>
 
 <template id="folderCard">

@@ -6,35 +6,22 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#f8f7fc">
+<meta name="theme-color" content="#e3edf4">
 <link rel="stylesheet" href="/site.css">
 <style>
-.conversion-page{
- --bg:#f8f7fc;--surface:#fcfcff;--ink:#232742;--muted:#575d75;
- --accent:#654b91;--line:#dedfeb;--wash:#f0edf9;--focus:#573c86;
- min-height:100svh;
- background:
-  radial-gradient(ellipse 32rem 26rem at 29% 48%, #d6f3eab3, transparent 100%),
-  radial-gradient(ellipse 38rem 28rem at 64% 25%, #eee2f8b3, transparent 100%),
-  radial-gradient(ellipse 40rem 27rem at 49% 68%, #e0edfcc9, transparent 100%),
-  var(--bg);
-}
-.conversion-page nav a:hover,.conversion-page nav a[aria-current=page]{background:#eee7f8;color:#513977}
-.workspace{
- display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);overflow:hidden;
- border:1px solid #fff;border-radius:24px;background:#ffffff69;
- box-shadow:0 18px 50px -34px #51467f7a;
-}
+.workspace{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr)}
+.conversion-page .page-panel{padding-bottom:14px}
+.conversion-page .history-link,.conversion-page details{margin-inline:20px}
 .zone{
  min-height:414px;padding:28px 20px;display:flex;align-items:center;justify-content:center;
  flex-direction:column;text-align:center;border-right:1px solid var(--line);
- background:radial-gradient(ellipse at 50% 36%,#ffffffd9,#ffffff0d 78%);
+ background:radial-gradient(ellipse at 50% 36%,#ffffffa8,transparent 74%);
  transition:background-color .16s;
 }
 .zone.dragging{background-color:var(--wash);outline:3px dashed var(--accent);outline-offset:-10px}
-.side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0;background:#ffffff75}
+.side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0;background:#ffffff38;border-top-right-radius:22px}
 .file{font-size:17px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
-.status{padding:12px 16px;border:1px solid #e8e1f1;border-radius:12px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
+.status{padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
 .wheel{
  position:relative;isolation:isolate;flex:none;width:min(100%,330px);aspect-ratio:1;
  border-radius:50%;margin:0 auto 10px;background:#f2f3fa;
@@ -110,16 +97,17 @@ summary:focus-visible{outline:3px solid var(--focus)}
 #help ul{padding-left:18px;margin:8px 0}
 #help li{color:var(--muted);overflow-wrap:anywhere}
 #help h3{font-size:14px;margin:12px 0 0}
-@media(max-width:660px){.workspace{grid-template-columns:1fr}.zone{border-right:0;border-bottom:1px solid var(--line);min-height:350px;padding:24px}.side{padding:24px}}
-@media(max-width:380px){header,main{padding-left:8px;padding-right:8px}.zone{padding:16px 8px}.side{padding:16px 12px}}
+@media(max-width:660px){.workspace{grid-template-columns:1fr}.zone{border-right:0;border-bottom:1px solid var(--line);min-height:350px;padding:24px}.side{padding:24px;border-top-right-radius:0}}
+@media(max-width:380px){.zone{padding:16px 8px}.side{padding:16px 12px}}
 @media(prefers-reduced-motion:reduce){.zone,.choice{transition:none}}
 </style></head>
 <body class="conversion-page">
 <header>
 <a class="brand" href="/">Konversi<span>Ku</span>.</a>
-<nav aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a></nav>
 </header>
 <main>
+<nav class="page-tabs" aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a></nav>
+<div class="page-panel">
 <section class="workspace" aria-label="Konverter file">
 <div id="dropzone" class="zone">
 <div class="wheel">
@@ -151,6 +139,7 @@ summary:focus-visible{outline:3px solid var(--focus)}
 <p>File diunggah ke server lalu dikonversi lewat antrean. Setelah unggahan selesai Anda mendapat kode tugas: simpan kode itu. Halaman boleh ditutup, dan hasil bisa diunduh di sesi atau perangkat lain dengan kode tersebut. File asli dihapus begitu konversi selesai atau gagal; hasil dihapus otomatis 24 jam setelah selesai. Kode yang hilang tidak bisa dipulihkan karena tidak ada akun. Unggahan yang terputus harus diulang. Hindari dokumen rahasia.</p>
 <p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
 </details>
+</div>
 </main>
 <script type="module">
 import {ApiError, CODE_RE, PENDING, copyCode, downloadJob, expireJob, saveJob, watchJobs} from '/jobs.js';

@@ -183,6 +183,25 @@ CSV_RECORDS = [{"kode": "001", "nama": "Budi, S.T."}, {"kode": "002", "nama": "Ã
 DOC_TARGETS = ["txt", "rtf", "html", "rst", "tex", "docx", "pdf"]
 
 
+def test_folder_tabs_show_the_active_page(ui):
+    view = ui(width=320)
+    navigation = view.page.get_by_role("navigation", name="Halaman utama")
+    conversion = navigation.get_by_role("link", name="Konversi")
+    history = navigation.get_by_role("link", name="Riwayat")
+
+    assert conversion.get_attribute("aria-current") == "page"
+    assert conversion.bounding_box()["y"] < history.bounding_box()["y"]
+    conversion.focus()
+    view.page.keyboard.press("Tab")
+    assert history.evaluate("el => el === document.activeElement && el.matches(':focus-visible')")
+    view.page.keyboard.press("Enter")
+    view.page.wait_for_url("**/riwayat")
+
+    assert history.get_attribute("aria-current") == "page"
+    assert history.bounding_box()["y"] < conversion.bounding_box()["y"]
+    assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_initial_wheel_visible(ui):
     view = ui()
     box = view.page.locator(".wheel").bounding_box()
