@@ -116,10 +116,13 @@ class View:
         return self.page.eval_on_selector_all("#targets [data-format]", "els => els.map(e => e.dataset.format)")
 
     def submit(self) -> str:
-        """Klik Konversi, tunggu kode tugas tampil, kembalikan kodenya."""
-        self.page.click("#convert")
-        self.page.wait_for_selector("#jobBox:not([hidden])", timeout=60_000)
-        return self.page.text_content("#jobCode").strip()
+        """Klik Konversi dan ambil kode tugas dari respons unggahan."""
+        with self.page.expect_response(
+            lambda response: _is_submit(response.url) and response.status == 202, timeout=60_000
+        ) as submission:
+            self.page.click("#convert")
+        self.page.locator("#copyCode").wait_for()
+        return submission.value.json()["kode"]
 
     def convert_and_download(self):
         self.submit()
@@ -205,7 +208,10 @@ def test_folder_tabs_show_the_active_page(ui):
 def test_initial_wheel_visible(ui):
     view = ui()
     box = view.page.locator(".wheel").bounding_box()
-    assert box["width"] == box["height"] == 330
+    assert box["width"] == box["height"] == 432
+    assert box["x"] + box["width"] / 2 == pytest.approx(512, abs=1)
+    for selector in ("#status", "#convert", "#download", "#copyCode", "#filename"):
+        assert view.page.locator(selector).is_hidden()
     assert view.page.locator(".wheel-rims span").count() == 4
     assert view.page.is_visible("#pick") and view.page.text_content("#pick").strip() == "Pilih file"
     assert view.targets() == []
@@ -251,6 +257,7 @@ def test_csv_picker_json_then_tsv(ui):
     data, _ = view.convert_and_download()
     assert json.loads(data) == CSV_RECORDS
     view.page.click('#targets [data-format="tsv"]')
+    view.page.click("#help summary")
     assert view.page.is_visible("#guardField")
     data, _ = view.convert_and_download()
     assert list(csv.reader(io.StringIO(data.decode(), newline=""), delimiter="\t"))[1] == ["001", "Budi, S.T."]
@@ -359,6 +366,7 @@ def test_formula_guard_checkbox(ui):
     assert view.page.is_checked("#guard")
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "'=1+1"
+    view.page.click("#help summary")
     view.page.uncheck("#guard")
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "=1+1"
@@ -474,7 +482,8 @@ def test_responsive_without_overflow(ui, width):
     }""")
     assert metrics["scroll"] <= metrics["inner"], metrics
     left, right, diameter, height = metrics["wheel"]
-    assert 248 <= diameter <= 330 and diameter == height and 0 <= left < right <= width
+    assert 248 <= diameter <= 432 and diameter == height and 0 <= left < right <= width
+    assert (left + right) / 2 == pytest.approx(width / 2, abs=1)
     assert metrics["inside"] and metrics["hubFree"] and metrics["apart"], metrics
     assert metrics["minSize"] >= 44
     view.shot(f"06_responsif_{width}")
@@ -488,7 +497,15 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     first.page.click('#targets [data-format="json"]')
     kode = first.submit()
     assert len(kode) == 43
-    assert "boleh ditutup" in first.page.text_content("#jobBox")
+    assert "boleh ditutup" in first.page.text_content("#help")
+    first.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    first.page.click("#copyCode")
+    first.page.wait_for_function("document.querySelector('#copyStatus').textContent === 'Kode tugas disalin.'")
+    assert first.page.evaluate("navigator.clipboard.readText()") == kode
+    first.page.locator("#download").wait_for()
+    wheel = first.page.locator(".wheel").bounding_box()
+    for selector in ("#download", "#copyCode"):
+        assert first.page.locator(selector).bounding_box()["y"] >= wheel["y"] + wheel["height"]
     first.close()                                    # browser ditutup setelah unggahan selesai
 
     second = ui()
@@ -579,7 +596,7 @@ def test_double_click_creates_one_job(ui):
     view.choose("data.csv", CSV, "text/csv")
     view.page.click('#targets [data-format="json"]')
     view.page.dblclick("#convert")
-    view.page.wait_for_selector("#jobBox:not([hidden])", timeout=60_000)
+    view.page.locator("#copyCode").wait_for(timeout=60_000)
     view.page.wait_for_timeout(500)
     assert len(posts) == 1
     view.history()
