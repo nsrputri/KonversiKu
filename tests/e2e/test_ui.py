@@ -464,23 +464,24 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
 def test_history_folders_match_the_download_format(ui):
     view = ui(width=320)
     formats = [
-        ("docx", "word", "W"), ("pdf", "pdf", "PDF"), ("html", "html", "</>"),
-        ("csv", "sheet", "X"), ("tsv", "sheet", "X"),
+        ("docx", "word"), ("pdf", "pdf"), ("html", "html"), ("csv", "sheet"), ("tsv", "sheet"),
     ]
     records = [
         {"kode": f"{number:043d}", "nama": f"tugas-{target}.txt",
          "source": "txt", "target": target, "dibuat": ""}
-        for number, (target, _, _) in enumerate(formats)
+        for number, (target, _) in enumerate(formats)
     ]
     view.page.evaluate("([key, records]) => localStorage.setItem(key, JSON.stringify(records))",
                        [STORE, records])
     view.page.route("**/api/jobs/status", lambda route: route.fulfill(json={"status": "expired"}))
     view.history()
 
-    for target, tone, mark in formats:
+    for target, tone in formats:
         folder = view.page.locator("#jobList li").filter(has_text=f"tugas-{target}.txt")
         assert folder.get_attribute("data-tone") == tone
-        assert folder.locator(".folder-mark").text_content() == mark
+        decoration = folder.locator(".folder-front > .folder-decoration")
+        assert decoration.get_attribute("aria-hidden") == "true"
+        assert decoration.evaluate("el => getComputedStyle(el).backgroundImage") != "none"
     for width, columns in ((320, 1), (850, 3), (1120, 4)):
         view.page.set_viewport_size({"width": width, "height": 900})
         assert view.page.locator(".folder-grid").evaluate(

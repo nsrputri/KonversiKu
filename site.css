@@ -58,18 +58,59 @@ button:disabled{cursor:not-allowed;opacity:.65}
   box-shadow:inset 0 1px #ffffff40,inset 0 -2px #13264029;
 }
 .folder-info{flex:1;min-width:0;padding:47px 12px 9px;color:var(--deep)}
-.folder-art{position:absolute;z-index:-1;inset:12px 0 auto;height:72px;display:grid;place-items:center;transform:scale(.78)}
-.folder-art::before,.folder-mark{grid-area:1/1}
-.folder-art::before{content:"";width:88px;height:68px;border:1px solid #ffffff80;border-radius:7px;background:repeating-linear-gradient(#18405b3b 0 2px,#fff0 2px 10px) center / 68% 56% no-repeat,linear-gradient(135deg,#fff,var(--paper));box-shadow:0 6px 11px #13264040;transform:rotate(-6deg)}
-.folder-mark{z-index:1;display:grid;place-items:center;max-width:100%;min-height:34px;padding:2px 10px;border-radius:5px;background:var(--deep);color:#fff;font-weight:800;line-height:1.15;overflow-wrap:anywhere;box-shadow:0 4px 8px #13264040}
-.folder[data-tone=word] .folder-art::before{width:132px;background:repeating-linear-gradient(#24589d54 0 2px,#fff0 2px 10px) right 12px center / 71px 42px no-repeat,linear-gradient(140deg,#f3f8ff,#b8d5ff)}
-.folder[data-tone=word] .folder-mark{width:48px;height:48px;background:linear-gradient(145deg,#286fdb,#143c81);font-size:29px;transform:translateX(-43px)}
-.folder[data-tone=pdf] .folder-art::before{width:65px;height:78px;border:0;border-radius:5px 0 5px 5px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);background:linear-gradient(225deg,#ffc3be 13px,#fff0 13px) top right / 18px 18px no-repeat,repeating-linear-gradient(#9c302b45 0 2px,#fff0 2px 9px) center 18px / 40px 32px no-repeat,#fff7f5;transform:rotate(7deg)}
-.folder[data-tone=pdf] .folder-mark{min-height:29px;background:#a53031;transform:translate(-10px,12px) rotate(7deg)}
-.folder[data-tone=html] .folder-art::before{width:150px;height:65px;border-color:#ffc49180;border-radius:10px;background:radial-gradient(circle at 12px 8px,#ffb87a 0 2px,#fff0 3px),radial-gradient(circle at 22px 8px,#ffb87a 0 2px,#fff0 3px),radial-gradient(circle at 32px 8px,#ffb87a 0 2px,#fff0 3px),linear-gradient(#6d3b25 16px,#33211a 16px);transform:rotate(4deg)}
-.folder[data-tone=html] .folder-mark{background:transparent;color:#ffc382;box-shadow:none;font:800 28px/1 ui-monospace,monospace;transform:translateY(7px) rotate(4deg)}
-.folder[data-tone=sheet] .folder-art::before{width:142px;height:68px;background:linear-gradient(#3eae6f,#3eae6f) top / 100% 11px no-repeat,linear-gradient(#7ccf9c,#7ccf9c) 74px 26px / 19px 13px no-repeat,repeating-linear-gradient(90deg,#286b463b 0 1px,#fff0 1px 18px),repeating-linear-gradient(#286b463b 0 1px,#fff0 1px 13px),#e6f8e9;transform:rotate(-4deg)}
-.folder[data-tone=sheet] .folder-mark{width:48px;height:48px;background:linear-gradient(145deg,#187e4d,#0e4c30);font-size:29px;transform:translateX(-48px)}
+.folder-decoration{
+  position:absolute;inset:0 0 auto;height:41px;border-radius:15px 15px 0 0;
+  color:color-mix(in srgb,var(--deep) 69%,transparent);
+  --rule:color-mix(in srgb,var(--deep) 21%,transparent);
+  pointer-events:none;
+}
+.folder-decoration::after{position:absolute;text-shadow:0 1px #fff8}
+.folder[data-tone=word] .folder-decoration{
+  background:
+    linear-gradient(90deg,#3975cb32 46px,#fff0 46px),
+    linear-gradient(var(--rule),var(--rule)) 59px 12px / 63% 2px no-repeat,
+    linear-gradient(var(--rule),var(--rule)) 59px 21px / 49% 2px no-repeat,
+    linear-gradient(var(--rule),var(--rule)) 59px 30px / 57% 2px no-repeat;
+}
+.folder[data-tone=word] .folder-decoration::after{content:"W";left:10px;top:6px;font:800 26px/1.1 'Segoe UI',sans-serif}
+.folder[data-tone=pdf] .folder-front{
+  --fold:21px;border-top-right-radius:0;
+  clip-path:polygon(0 0,calc(100% - var(--fold)) 0,100% var(--fold),100% 100%,0 100%);
+}
+.folder[data-tone=pdf] .folder-decoration{
+  background:
+    linear-gradient(var(--rule),var(--rule)) 12px 15px / 58% 2px no-repeat,
+    linear-gradient(var(--rule),var(--rule)) 12px 25px / 39% 2px no-repeat;
+}
+.folder[data-tone=pdf] .folder-decoration::after{
+  content:"";top:0;right:0;width:var(--fold);height:var(--fold);
+  border-radius:0 0 0 5px;background:linear-gradient(145deg,#fff9,#da9795);box-shadow:-1px 1px 3px #67212728;
+}
+.folder[data-tone=html] .folder-decoration{
+  height:18px;border-bottom:1px solid var(--rule);
+  background:
+    radial-gradient(circle at 12px 9px,var(--rule) 0 2px,#fff0 2.8px),
+    radial-gradient(circle at 22px 9px,var(--rule) 0 2px,#fff0 2.8px),
+    radial-gradient(circle at 32px 9px,var(--rule) 0 2px,#fff0 2.8px),
+    linear-gradient(#fff7,#fff7) 46px 5px / calc(100% - 60px) 8px no-repeat,
+    #ac602524;
+}
+.folder[data-tone=html] .folder-decoration::after{content:"</>";top:20px;right:12px;font:750 18px/1 ui-monospace,monospace}
+.folder[data-tone=sheet] .folder-decoration{
+  border-bottom:1px solid var(--rule);
+  background:
+    linear-gradient(#36795334,#36795334) 32px 13px / 31px 12px no-repeat,
+    linear-gradient(#36795325,#36795325) top / 100% 12px no-repeat,
+    repeating-linear-gradient(90deg,var(--rule) 0 1px,#fff0 1px 32px),
+    repeating-linear-gradient(var(--rule) 0 1px,#fff0 1px 13px);
+}
+.folder[data-tone=sheet] .folder-decoration::after{content:"X";top:10px;right:12px;font:800 22px/1 'Segoe UI',sans-serif}
+.folder[data-tone=aqua] .folder-decoration::after{content:"{ }";left:12px;top:7px;font:750 24px/1 ui-monospace,monospace}
+.folder[data-tone=gold] .folder-decoration{
+  background:
+    linear-gradient(var(--rule),var(--rule)) 12px 14px / 66% 2px no-repeat,
+    linear-gradient(var(--rule),var(--rule)) 12px 26px / 47% 2px no-repeat;
+}
 .folder-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:11px;font-weight:700;overflow-wrap:anywhere}
 .formats,.job-state{padding:1px 6px;border-radius:5px;background:var(--paper);color:var(--deep)}
 .folder-info h2{margin:6px 0 0;font-size:17px;line-height:1.2;overflow-wrap:anywhere}

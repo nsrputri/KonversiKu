@@ -31,8 +31,8 @@
 
 <template id="folderCard">
 <li class="folder">
-  <div class="folder-art" aria-hidden="true"><span class="folder-mark"></span></div>
   <article class="folder-front">
+    <span class="folder-decoration" aria-hidden="true"></span>
     <div class="folder-info">
       <div class="folder-meta"><span class="formats"></span><span class="job-state"></span></div>
       <h2></h2>
@@ -55,10 +55,9 @@ const list = $('jobList');
 const cards = new Map();
 const labels = {memuat:'Memeriksa',queued:'Menunggu',processing:'Diproses',success:'Selesai',
                 failed:'Gagal',expired:'Kedaluwarsa',hilang:'Tidak ditemukan'};
-const folderArt = new Map(Object.entries({
-  docx:['word','W'], pdf:['pdf','PDF'], html:['html','</>'], csv:['sheet','X'], tsv:['sheet','X'],
-  json:['aqua','JSON'], yaml:['aqua','YAML'], xml:['aqua','XML'],
-  md:['gold','MD'], rtf:['gold','RTF'], rst:['gold','RST'], tex:['gold','TEX'],
+const folderTones = new Map(Object.entries({
+  docx:'word', pdf:'pdf', html:'html', csv:'sheet', tsv:'sheet',
+  json:'aqua', yaml:'aqua', xml:'aqua', md:'gold', rtf:'gold', rst:'gold', tex:'gold',
 }));
 const dates = new Intl.DateTimeFormat('id-ID', {dateStyle:'medium',timeStyle:'short'});
 let jobs = [];
@@ -92,9 +91,7 @@ function updateCard(job) {
 function createCard(job) {
   const card = $('folderCard').content.firstElementChild.cloneNode(true);
   const name = job.nama || 'Hasil dari kode tugas';
-  const [tone, mark] = folderArt.get(job.target) ?? ['blue', job.target.toUpperCase()];
-  card.dataset.tone = tone;
-  card.querySelector('.folder-mark').textContent = mark;
+  card.dataset.tone = folderTones.get(job.target) ?? 'blue';
   card.querySelector('h2').textContent = name;
   card.querySelector('.formats').textContent = (job.source + ' → ' + job.target).toUpperCase();
   const get = card.querySelector('.get');
