@@ -116,10 +116,13 @@ class View:
         return self.page.eval_on_selector_all("#targets [data-format]", "els => els.map(e => e.dataset.format)")
 
     def submit(self) -> str:
-        """Klik Konversi, tunggu kode tugas tampil, kembalikan kodenya."""
-        self.page.click("#convert")
-        self.page.wait_for_selector("#jobBox:not([hidden])", timeout=60_000)
-        return self.page.text_content("#jobCode").strip()
+        """Klik Konversi dan ambil kode tugas dari respons unggahan."""
+        with self.page.expect_response(
+            lambda response: _is_submit(response.url) and response.status == 202, timeout=60_000
+        ) as submission:
+            self.page.click("#convert")
+        self.page.locator("#copyCode").wait_for()
+        return submission.value.json()["kode"]
 
     def convert_and_download(self):
         self.submit()
@@ -183,10 +186,33 @@ CSV_RECORDS = [{"kode": "001", "nama": "Budi, S.T."}, {"kode": "002", "nama": "Ã
 DOC_TARGETS = ["txt", "rtf", "html", "rst", "tex", "docx", "pdf"]
 
 
+def test_folder_tabs_show_the_active_page(ui):
+    view = ui(width=320)
+    navigation = view.page.get_by_role("navigation", name="Halaman utama")
+    conversion = navigation.get_by_role("link", name="Konversi")
+    history = navigation.get_by_role("link", name="Riwayat")
+
+    assert conversion.get_attribute("aria-current") == "page"
+    assert conversion.bounding_box()["y"] < history.bounding_box()["y"]
+    conversion.focus()
+    view.page.keyboard.press("Tab")
+    assert history.evaluate("el => el === document.activeElement && el.matches(':focus-visible')")
+    view.page.keyboard.press("Enter")
+    view.page.wait_for_url("**/riwayat")
+
+    assert history.get_attribute("aria-current") == "page"
+    assert history.bounding_box()["y"] < conversion.bounding_box()["y"]
+    assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_initial_wheel_visible(ui):
     view = ui()
     box = view.page.locator(".wheel").bounding_box()
-    assert box["width"] == 280 and box["height"] == 280
+    assert box["width"] == box["height"] == 432
+    assert box["x"] + box["width"] / 2 == pytest.approx(512, abs=1)
+    for selector in ("#status", "#convert", "#download", "#copyCode", "#filename"):
+        assert view.page.locator(selector).is_hidden()
+    assert view.page.locator(".wheel-rims span").count() == 4
     assert view.page.is_visible("#pick") and view.page.text_content("#pick").strip() == "Pilih file"
     assert view.targets() == []
     accept = view.page.get_attribute("#fileInput", "accept")
@@ -231,6 +257,7 @@ def test_csv_picker_json_then_tsv(ui):
     data, _ = view.convert_and_download()
     assert json.loads(data) == CSV_RECORDS
     view.page.click('#targets [data-format="tsv"]')
+    view.page.click("#help summary")
     assert view.page.is_visible("#guardField")
     data, _ = view.convert_and_download()
     assert list(csv.reader(io.StringIO(data.decode(), newline=""), delimiter="\t"))[1] == ["001", "Budi, S.T."]
@@ -339,6 +366,7 @@ def test_formula_guard_checkbox(ui):
     assert view.page.is_checked("#guard")
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "'=1+1"
+    view.page.click("#help summary")
     view.page.uncheck("#guard")
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "=1+1"
@@ -391,8 +419,31 @@ def test_keyboard_selects_target(ui):
     assert view.page.is_enabled("#convert")
 
 
-def test_pagination_when_more_than_eight_targets(ui, server):
+def test_format_icon_hover_and_reduced_motion(ui):
     view = ui()
+    view.choose("data.csv", CSV, "text/csv")
+    selector = '#targets [data-format="json"]'
+    choice = view.page.locator(selector)
+    assert choice.locator(".choice-mark").text_content() == "{ }"
+    assert choice.get_attribute("aria-label") == "Hasil JSON"
+    width = choice.bounding_box()["width"]
+    shadow = choice.evaluate("el => getComputedStyle(el).boxShadow")
+
+    choice.hover()
+    view.page.wait_for_function(
+        "([selector, width]) => document.querySelector(selector).getBoundingClientRect().width > width * 1.05",
+        arg=[selector, width],
+    )
+    assert choice.evaluate("el => getComputedStyle(el).boxShadow") != shadow
+    assert choice.get_attribute("aria-pressed") == "false"
+
+    view.page.emulate_media(reduced_motion="reduce")
+    assert choice.bounding_box()["width"] == pytest.approx(width, abs=0.2)
+    assert choice.evaluate("el => getComputedStyle(el).boxShadow") != shadow
+
+
+def test_pagination_when_more_than_eight_targets(ui, server):
+    view = ui(width=320)
     many = ["tsv", "json", "yaml", "xml", "md", "html", "txt", "rst", "tex", "docx"]
 
     def many_targets(formats):
@@ -421,18 +472,20 @@ def test_responsive_without_overflow(ui, width):
         const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         return {
           scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
-          wheel: [wheel.left, wheel.right, wheel.width],
+          wheel: [wheel.left, wheel.right, wheel.width, wheel.height],
           inside: choices.every(c => c.left >= wheel.left - 1 && c.right <= wheel.right + 1
                                    && c.top >= wheel.top - 1 && c.bottom <= wheel.bottom + 1),
           hubFree: choices.every(c => !overlap(c, hub)),
           apart: choices.every((c, i) => choices.every((d, j) => i === j || !overlap(c, d))),
-          minHeight: Math.min(...choices.map(c => c.height)),
+          minSize: Math.min(...choices.flatMap(c => [c.width, c.height])),
         };
     }""")
     assert metrics["scroll"] <= metrics["inner"], metrics
-    assert metrics["wheel"][2] == 280 and metrics["wheel"][0] >= 0 and metrics["wheel"][1] <= width
+    left, right, diameter, height = metrics["wheel"]
+    assert 248 <= diameter <= 432 and diameter == height and 0 <= left < right <= width
+    assert (left + right) / 2 == pytest.approx(width / 2, abs=1)
     assert metrics["inside"] and metrics["hubFree"] and metrics["apart"], metrics
-    assert metrics["minHeight"] >= 44
+    assert metrics["minSize"] >= 44
     view.shot(f"06_responsif_{width}")
 
 
@@ -444,7 +497,15 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     first.page.click('#targets [data-format="json"]')
     kode = first.submit()
     assert len(kode) == 43
-    assert "boleh ditutup" in first.page.text_content("#jobBox")
+    assert "boleh ditutup" in first.page.text_content("#help")
+    first.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    first.page.click("#copyCode")
+    first.page.wait_for_function("document.querySelector('#copyStatus').textContent === 'Kode tugas disalin.'")
+    assert first.page.evaluate("navigator.clipboard.readText()") == kode
+    first.page.locator("#download").wait_for()
+    wheel = first.page.locator(".wheel").bounding_box()
+    for selector in ("#download", "#copyCode"):
+        assert first.page.locator(selector).bounding_box()["y"] >= wheel["y"] + wheel["height"]
     first.close()                                    # browser ditutup setelah unggahan selesai
 
     second = ui()
@@ -535,7 +596,7 @@ def test_double_click_creates_one_job(ui):
     view.choose("data.csv", CSV, "text/csv")
     view.page.click('#targets [data-format="json"]')
     view.page.dblclick("#convert")
-    view.page.wait_for_selector("#jobBox:not([hidden])", timeout=60_000)
+    view.page.locator("#copyCode").wait_for(timeout=60_000)
     view.page.wait_for_timeout(500)
     assert len(posts) == 1
     view.history()

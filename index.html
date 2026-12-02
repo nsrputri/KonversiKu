@@ -6,88 +6,150 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#a73e1e">
+<meta name="theme-color" content="#e3edf4">
 <link rel="stylesheet" href="/site.css">
 <style>
-.workspace{display:grid;grid-template-columns:1.3fr 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.zone{min-height:380px;padding:32px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-right:1px solid var(--line);background:var(--surface);transition:background .15s}
-.zone.dragging{background:var(--wash);outline:3px dashed var(--accent);outline-offset:-12px}
-.side{padding:32px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}
-.file{font-weight:650;overflow-wrap:anywhere}
-.status{padding:12px 16px;border-radius:8px;background:var(--wash);font-size:14px;overflow-wrap:anywhere}
-.wheel{width:280px;height:280px;flex:none;position:relative;border:1px solid var(--line);border-radius:50%;background:var(--wash);margin:0 auto}
-.wheel::before{content:'';position:absolute;inset:32px;border:1px dashed #b6bcab;border-radius:50%;pointer-events:none}
-.hub{position:absolute;inset:96px;padding:4px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:1px solid var(--line);z-index:1}
-#targets{position:absolute;inset:0;pointer-events:none}
-.choice{position:absolute;width:64px;height:44px;min-height:44px;padding:2px;font-size:13px;border-radius:12px;pointer-events:auto}
-.choice[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
-.choice.off{opacity:.55;text-decoration:line-through;cursor:help}
-.choice.more{font-size:12px;font-weight:600}
-.notes{margin:0;padding:0 0 0 18px;font-size:13px;color:var(--muted)}
-.notes li{margin:2px 0;overflow-wrap:anywhere}
-.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
-.check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-.jobbox{border:1px solid var(--line);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
-.jobbox p{margin:0}
-.coderow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-code{font:600 14px/1.4 Consolas,'Courier New',monospace;word-break:break-all;overflow-wrap:anywhere;min-width:0;flex:1 1 160px}
-.history-link a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600}
-details{margin-top:8px;font-size:14px}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-summary:focus-visible{outline:3px solid var(--focus)}
+.conversion-page .page-panel{padding-bottom:10px}
+.zone{
+ padding:clamp(22px,4vw,36px) 16px 12px;text-align:center;
+ border-radius:0 22px 0 0;
+ background:radial-gradient(ellipse at 50% 40%,#ffffffa8,transparent 74%);
+ transition:background-color .16s;
+}
+.zone.dragging{background-color:var(--wash);outline:3px dashed var(--accent);outline-offset:-8px}
+#hint{margin:14px 0 0}
+.status{
+ width:fit-content;max-width:calc(100% - 24px);margin:8px auto 0;padding:6px 12px;
+ border-radius:10px;background:var(--wash);text-align:center;font-size:14px;overflow-wrap:anywhere;
+}
+.status:empty{margin:0 auto;padding:0}
+.status.announce-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wheel{
+ position:relative;isolation:isolate;width:min(100%,432px);aspect-ratio:1;
+ border-radius:50%;margin:0 auto;background:#f2f3fa;
+ box-shadow:0 12px 30px -13px #7469a06b;
+}
+.wheel-rims{position:absolute;inset:0;pointer-events:none}
+.wheel-rims span{
+ position:absolute;inset:0;border-radius:50%;border:1px solid #ffffffe0;
+ background:
+  radial-gradient(ellipse at 13% 25%,#c9efe5a0,transparent 44%),
+  radial-gradient(ellipse at 25% 85%,#ddd6f6bd,transparent 48%),
+  radial-gradient(ellipse at 89% 67%,#f4dfeda0,transparent 42%),
+  linear-gradient(148deg,#fafcff,#e8edf6);
+ box-shadow:inset 0 2px 1px #fffc,inset 0 -4px 9px -6px #7483aa66,0 4px 8px -4px #7483aa58;
+}
+.wheel-rims span:nth-child(2){inset:6%}
+.wheel-rims span:nth-child(3){inset:12%;opacity:.88}
+.wheel-rims span:nth-child(4){inset:18%;opacity:.82}
+.hub{
+ position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);
+ display:grid;place-content:center;justify-items:center;gap:4px;
+ width:30%;aspect-ratio:1;padding:4px;border:1px solid #fff;border-radius:50%;
+ background:linear-gradient(145deg,var(--paper,#fff),#edf1fb);
+ color:var(--deep,var(--ink));font-size:13px;font-weight:750;line-height:1.15;
+ box-shadow:inset 0 2px 2px #fffe,0 5px 14px #6c79933d;
+}
+.hub::before{content:"↑";color:var(--accent);font-size:25px;font-weight:700;line-height:1}
+.hub[data-glyph]::before{content:attr(data-glyph);color:inherit;font-size:23px;font-weight:800}
+.hub[data-format]:not([data-glyph]){font-size:20px}
+.hub[data-format]:not([data-glyph])::before{content:none}
+.hub[data-format]::after{content:'Ganti file';font-size:10px;font-weight:600}
+#targets{position:absolute;z-index:2;inset:0;pointer-events:none}
+.choice{
+ position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+ display:grid;place-content:center;justify-items:center;gap:3px;
+ width:clamp(48px,17%,70px);aspect-ratio:1;min-width:44px;min-height:44px;
+ padding:3px;border:1px solid #fff;border-radius:14px;
+ color:var(--deep,#2c3654);font-size:clamp(10px,2vw,12px);font-weight:750;line-height:1;
+ background:linear-gradient(148deg,var(--paper,#f9fbff),var(--tile-end,var(--tab,#e2e8f8)));
+ box-shadow:inset 0 1px 2px #fff,0 4px 9px #58678632;
+ transition:transform .16s ease-out,box-shadow .16s ease-out,border-color .16s ease-out;
+}
+.choice-mark{font-size:clamp(23px,4vw,28px);font-weight:850;letter-spacing:-.04em;line-height:1}
+.choice:is([data-format=html],[data-format=json],[data-format=xml]) .choice-mark{font:800 19px/1 ui-monospace,monospace}
+.choice:is([data-format=rtf],[data-format=tex]) .choice-mark{font:italic 750 21px/1 Georgia,serif}
+.choice[data-format=pdf] .choice-mark{font-size:16px;letter-spacing:0}
+.choice[aria-pressed=true]{--tile-end:var(--shade);border-color:var(--deep);box-shadow:inset 0 1px #fff,0 0 0 2px var(--deep),0 5px 11px #655c9044}
+.choice:focus-visible{z-index:2;outline-offset:2px}
+.choice.off{filter:saturate(.45);border-style:dashed;text-decoration:line-through;cursor:help}
+@media(hover:hover){
+ .choice:not(:disabled):not(.off):hover{
+  z-index:2;--tile-end:var(--shade,#cad7ee);
+  border-color:var(--tab,#c9d5ef);
+  box-shadow:inset 0 1px 2px #fff,0 0 0 4px var(--tab,#e2e8f8),0 8px 16px #59668252;
+ }
+ .choice[aria-pressed=true]:not(:disabled):not(.off):hover{border-color:var(--deep);box-shadow:0 0 0 2px var(--deep),0 7px 15px #59668252}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .choice:not(:disabled):not(.off):hover{transform:translate(-50%,-50%) scale(1.08)}
+}
+.check{display:flex;gap:8px;align-items:center;min-height:44px;font-size:13px;color:var(--muted)}
+.check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding-inline:12px}
+#help{max-width:640px;margin:6px auto 0;padding:0 16px;font-size:14px}
+#help summary{cursor:pointer;line-height:44px;list-style-position:inside;text-align:center;color:var(--accent);font-weight:650;border-radius:8px}
 #help ul{padding-left:18px;margin:8px 0}
-#help li{color:var(--muted);overflow-wrap:anywhere}
+#help li,#filename{color:var(--muted);overflow-wrap:anywhere}
 #help h3{font-size:14px;margin:12px 0 0}
-@media(max-width:660px){.workspace{grid-template-columns:1fr}.zone{border-right:0;border-bottom:1px solid var(--line);min-height:350px;padding:24px}.side{padding:24px}}
-@media(max-width:380px){header,main{padding-left:8px;padding-right:8px}.zone{padding:16px 8px}.side{padding:16px 12px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:380px){.zone{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.zone,.choice{transition:none}}
 </style></head>
-<body>
+<body class="conversion-page">
 <header>
 <a class="brand" href="/">Konversi<span>Ku</span>.</a>
-<nav aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a></nav>
 </header>
 <main>
-<section class="workspace" aria-label="Konverter file">
+<nav class="page-tabs" aria-label="Halaman utama"><a href="/" aria-current="page">Konversi</a><a href="/riwayat">Riwayat</a></nav>
+<div class="page-panel">
+<section aria-label="Konverter file">
 <div id="dropzone" class="zone">
-<div class="wheel" aria-label="Area tarik file dan pilihan format hasil"><button id="pick" type="button" class="hub" aria-label="Pilih file untuk dikonversi">Pilih file</button><div id="targets" role="group" aria-label="Format hasil"></div></div>
+<div class="wheel">
+<div class="wheel-rims" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<button id="pick" type="button" class="hub" aria-label="Pilih file untuk dikonversi" aria-describedby="hint filename">Pilih file</button>
+<div id="targets" role="group" aria-label="Format hasil"></div>
+</div>
 <p id="hint" class="small">Tarik satu file ke lingkaran · batas tergantung format</p>
 <input id="fileInput" type="file" hidden>
 </div>
-<div class="side">
-<div id="filename" class="file">Belum ada file</div>
-<div id="status" class="status" role="status" aria-live="polite">Pilih file untuk melihat format hasil.</div>
-<ul id="notes" class="notes" aria-label="Catatan sebelum konversi" hidden></ul>
-<label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
-<div class="actions"><button id="convert" type="button" class="primary" disabled>Konversi</button><button id="download" type="button" class="download" hidden>Unduh</button><button id="replace" type="button" hidden>Ganti file</button></div>
-<div id="jobBox" class="jobbox" hidden>
-<div class="small">Kode tugas</div>
-<div class="coderow"><code id="jobCode"></code><button id="copyCode" type="button">Salin</button></div>
-<p class="small">Simpan kode ini. Halaman boleh ditutup: konversi tetap berjalan di server, dan hasil bisa diunduh nanti dari perangkat mana pun dengan kode ini.</p>
-<p id="historyWarning" class="small" hidden>Riwayat browser tidak bisa disimpan. Salin kode untuk membuka hasil nanti.</p>
+<div class="actions">
+<button id="convert" type="button" class="primary" disabled hidden>Konversi</button>
+<button id="download" type="button" class="download" hidden>Unduh</button>
+<button id="copyCode" type="button" hidden>Salin kode tugas</button>
 </div>
-</div>
+<p id="status" class="status" role="status"></p>
+<p id="copyStatus" class="status" role="status"></p>
 </section>
-<p class="history-link"><a href="/riwayat">Buka riwayat atau cek kode tugas</a></p>
 <details id="help"><summary>Bantuan &amp; batasan</summary>
+<p id="filename" hidden></p>
+<ul id="notes" aria-label="Catatan format" hidden></ul>
+<label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
 <div id="matrix"><p>Memuat…</p></div>
 <p id="limitsText">Batas ukuran tergantung format. Teks harus UTF-8.</p>
 <p>File diunggah ke server lalu dikonversi lewat antrean. Setelah unggahan selesai Anda mendapat kode tugas: simpan kode itu. Halaman boleh ditutup, dan hasil bisa diunduh di sesi atau perangkat lain dengan kode tersebut. File asli dihapus begitu konversi selesai atau gagal; hasil dihapus otomatis 24 jam setelah selesai. Kode yang hilang tidak bisa dipulihkan karena tidak ada akun. Unggahan yang terputus harus diulang. Hindari dokumen rahasia.</p>
 <p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
 </details>
+</div>
 </main>
 <script type="module">
 import {ApiError, CODE_RE, PENDING, copyCode, downloadJob, expireJob, saveJob, watchJobs} from '/jobs.js';
 
 const $=id=>document.getElementById(id);
-const SLOTS=8,RADIUS=100,CENTER=140,BTN_W=64,BTN_H=44;
+const SLOTS=8,RADIUS=34.5;
+const glyphs=new Map(Object.entries({
+ txt:'T',md:'#',rtf:'Aa',html:'</>',rst:'§',tex:'TeX',docx:'W',pdf:'PDF',
+ csv:'X',tsv:'⇥',json:'{ }',yaml:'≡',xml:'< >',
+}));
 let api=null,selected=null,source=null,target=null,busy=false,page=0,current=null;
 const refresh=watchJobs(()=>current?[current]:[],updateCurrent,(job)=>{
  if(current===job)message('Status gagal dimuat. Mencoba lagi…');
 });
 const ready=fetch('/api/formats',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{api=data;setup();}).catch(()=>message('Format gagal dimuat. Muat ulang halaman.'));
-function message(text){$('status').textContent=text;}
+function message(text,announceOnly=false){
+ const status=$('status');
+ status.classList.toggle('announce-only',announceOnly);
+ status.textContent=text;
+}
 function short(fmt){return String(fmt).toUpperCase();}
 function long(fmt){return (api&&api.labels[fmt])||short(fmt);}
 function canonical(ext){ext=(ext||'').toLowerCase();return (api.aliases[ext])||ext;}
@@ -125,13 +187,12 @@ function updateCurrent(job){
  if(current!==job)return;
  const link=$('download');
  link.hidden=job.status!=='success';
- $('convert').hidden=!link.hidden;
- if(job.status==='queued')message('Menunggu antrean'+(job.posisi_antrean?' (posisi '+job.posisi_antrean+')':'')+'. Halaman boleh ditutup.');
+ if(job.status==='queued')message('Menunggu antrean'+(job.posisi_antrean?' (posisi '+job.posisi_antrean+')':'')+'.');
  else if(job.status==='processing')message('Sedang dikonversi di server…');
  else if(job.status==='success'){
   link.textContent='Unduh '+short(job.target);
   if(job.catatan.length)renderNotes(job.catatan);
-  message('Selesai. Hasil siap diunduh.');
+  message('Selesai. Hasil siap diunduh.',true);
  }
  else if(job.status==='failed')message(job.pesan||'Konversi gagal.');
  else if(job.status==='expired'||job.status==='hilang')message(job.pesan||'Hasil sudah kedaluwarsa dan dihapus.');
@@ -163,25 +224,40 @@ function upload(params,file){
   x.send(file);
  });
 }
-function showCode(kode){$('jobCode').textContent=kode;$('jobBox').hidden=false;}
 // ------------------------------------------------------------ pemilih format
 function targetsOf(src){
  const off=api.disabled[src]||{};
  return Object.keys(api.notes[src]||{}).filter(t=>(api.pairs[src]||[]).includes(t)||off[t]).map(t=>({fmt:t,reason:off[t]||null}));
 }
 function hasOption(name){return !!(source&&target&&((api.options[source]||{})[target]||[]).includes(name));}
-function detach(){current=null;$('download').hidden=true;$('convert').hidden=false;}
+function detach(){
+ current=null;
+ $('download').hidden=true;
+ $('copyCode').hidden=true;
+ $('copyStatus').textContent='';
+ message('');
+}
 function pending(){return !!(current&&PENDING.includes(current.status));}
 function updateConvert(){
- $('convert').disabled=busy||!selected||!target||pending();
- $('convert').textContent=target?'Konversi ke '+short(target):'Konversi';
+ const button=$('convert'),waiting=pending();
+ button.hidden=!target||waiting||current?.status==='success';
+ button.disabled=busy||!selected||!target||waiting;
+ button.textContent=target?'Konversi ke '+short(target):'Konversi';
 }
 function renderNotes(list){
  const box=$('notes');box.replaceChildren();
  for(const text of list){const li=document.createElement('li');li.textContent=text;box.append(li);}
  box.hidden=!list.length;
 }
-function makeButton(text,label){const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=text;b.setAttribute('aria-label',label);return b;}
+function makeButton(glyph,text,label){
+ const b=document.createElement('button');
+ b.type='button';b.className='choice';b.setAttribute('aria-label',label);
+ const mark=document.createElement('span');
+ mark.className='choice-mark';mark.textContent=glyph;mark.setAttribute('aria-hidden','true');
+ b.append(mark);
+ if(glyph.toUpperCase()!==text)b.append(text);
+ return b;
+}
 function renderTargets(){
  const box=$('targets');box.replaceChildren();
  if(!source)return;
@@ -190,21 +266,21 @@ function renderTargets(){
  if(items.length<=SLOTS)pages.push(items);else for(let i=0;i<items.length;i+=SLOTS-1)pages.push(items.slice(i,i+SLOTS-1));
  page=Math.min(page,pages.length-1);
  const buttons=pages[page].map(({fmt,reason})=>{
-  const b=makeButton(short(fmt),reason?long(fmt)+' (nonaktif)':'Hasil '+long(fmt));
+  const b=makeButton(glyphs.get(fmt)??short(fmt),short(fmt),reason?long(fmt)+' (nonaktif)':'Hasil '+long(fmt));
   b.dataset.format=fmt;b.setAttribute('aria-pressed',String(fmt===target));
   if(reason){b.classList.add('off');b.setAttribute('aria-disabled','true');b.title=reason;}
   b.onclick=()=>pickTarget(fmt,reason);
   return b;
  });
  if(pages.length>1){
-  const more=makeButton('Lainnya','Format lain, halaman '+(page+1)+' dari '+pages.length);
+  const more=makeButton('···','Lainnya','Format lain, halaman '+(page+1)+' dari '+pages.length);
   more.classList.add('more');more.onclick=()=>{page=(page+1)%pages.length;renderTargets();box.querySelector('button')?.focus();};
   buttons.push(more);
  }
  buttons.forEach((b,i)=>{
   const angle=-Math.PI/2+2*Math.PI*i/buttons.length;
-  b.style.left=Math.round(CENTER+RADIUS*Math.cos(angle)-BTN_W/2)+'px';
-  b.style.top=Math.round(CENTER+RADIUS*Math.sin(angle)-BTN_H/2)+'px';
+  b.style.left=(50+RADIUS*Math.cos(angle))+'%';
+  b.style.top=(50+RADIUS*Math.sin(angle))+'%';
   box.append(b);
  });
 }
@@ -215,12 +291,13 @@ function pickTarget(fmt,reason){
  for(const b of $('targets').querySelectorAll('[data-format]'))b.setAttribute('aria-pressed',String(b.dataset.format===fmt));
  $('guardField').hidden=!hasOption('formula_guard');
  renderNotes((api.notes[source]||{})[fmt]||[]);updateConvert();
- message('Siap: '+short(source)+' ke '+short(fmt)+'. Periksa catatan, lalu klik Konversi.');
 }
 function resetSelection(){
  detach();selected=null;source=null;target=null;page=0;
- $('filename').textContent='Belum ada file';$('pick').textContent='Pilih file';$('pick').setAttribute('aria-label','Pilih file untuk dikonversi');
- $('guardField').hidden=true;$('jobBox').hidden=true;renderNotes([]);renderTargets();updateConvert();
+ delete $('pick').dataset.format;delete $('pick').dataset.glyph;
+ $('filename').hidden=true;
+ $('filename').textContent='';$('pick').textContent='Pilih file';$('pick').setAttribute('aria-label','Pilih file untuk dikonversi');
+ $('guardField').hidden=true;renderNotes([]);renderTargets();updateConvert();
 }
 function choose(file){
  resetSelection();
@@ -233,16 +310,19 @@ function choose(file){
  const limit=limitOf(ext);
  if(file.size>limit){message('File '+short(ext)+' melebihi batas '+mib(limit)+'.');return false;}
  selected=file;source=ext;
+ $('filename').hidden=false;
  $('filename').textContent=name+' · '+Math.ceil(file.size/1024).toLocaleString('id-ID')+' KB dari maks. '+mib(limit);
+ const glyph=glyphs.get(source);
+ $('pick').dataset.format=source;
+ if(glyph&&glyph.toUpperCase()!==short(source))$('pick').dataset.glyph=glyph;
  $('pick').textContent=short(source);$('pick').setAttribute('aria-label','Ganti file '+short(source));
- $('replace').hidden=false;
  renderTargets();
  const active=api.pairs[source]||[];
  if(active.length===1&&targetsOf(source).length===1)pickTarget(active[0],null);
- else message(active.length?'Pilih format hasil di lingkaran.':'Tidak ada format hasil yang aktif untuk '+short(source)+' di server ini. Lihat Bantuan.');
+ else message(active.length?'':'Tidak ada format hasil untuk '+short(source)+' di server ini. Lihat Bantuan & batasan.');
  return true;
 }
-function setBusy(on){busy=on;for(const id of ['replace','pick','guard'])$(id).disabled=on;for(const b of $('targets').querySelectorAll('button'))b.disabled=on;updateConvert();}
+function setBusy(on){busy=on;for(const id of ['pick','guard'])$(id).disabled=on;for(const b of $('targets').querySelectorAll('button'))b.disabled=on;updateConvert();}
 async function convert(){
  if(busy||!selected||!target||pending())return;
  detach();setBusy(true);message('Mengunggah…');
@@ -252,18 +332,20 @@ async function convert(){
   if(hasOption('formula_guard'))params.set('formula_guard',$('guard').checked?'1':'0');
   const kode=await upload(params,file);
   const job={kode,nama:file.name,source:src,target:tgt,dibuat:new Date().toISOString(),status:'queued'};
-  current=job;showCode(kode);
-  const saved=saveJob(job);
-  $('historyWarning').hidden=saved;
-  message('Unggahan selesai. Tugas masuk antrean.');
+  current=job;
+  $('copyCode').hidden=false;
+  if(!saveJob(job))$('copyStatus').textContent='Riwayat tidak bisa disimpan. Salin kode tugas untuk membuka hasil nanti.';
+  message('Menunggu antrean.');
  }catch(error){message(error instanceof ApiError?error.message:'Koneksi gagal. Coba lagi.');}
  finally{setBusy(false);refresh();}
 }
 $('pick').onclick=()=>{if(!busy)$('fileInput').click();};
-$('replace').onclick=$('pick').onclick;
 $('fileInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';await ready;if(busy)return;if(files.length!==1){message('Pilih satu file saja.');return;}choose(files[0]);};
 $('convert').onclick=convert;
-$('copyCode').onclick=()=>copyCode($('jobCode').textContent,message);
+$('copyCode').onclick=()=>{
+ const job=current;
+ if(job)copyCode(job.kode,text=>{if(current===job)$('copyStatus').textContent=text;});
+};
 $('download').onclick=downloadCurrent;
 $('guard').onchange=()=>{detach();updateConvert();};
 window.addEventListener('dragover',e=>e.preventDefault());
