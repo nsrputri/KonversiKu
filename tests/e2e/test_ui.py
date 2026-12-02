@@ -481,7 +481,12 @@ def test_history_folders_match_the_download_format(ui):
         folder = view.page.locator("#jobList li").filter(has_text=f"tugas-{target}.txt")
         assert folder.get_attribute("data-tone") == tone
         assert folder.locator(".folder-mark").text_content() == mark
-    assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for width, columns in ((320, 1), (850, 3), (1120, 4)):
+        view.page.set_viewport_size({"width": width, "height": 900})
+        assert view.page.locator(".folder-grid").evaluate(
+            "grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length"
+        ) == columns
+        assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_corrupted_local_storage_does_not_break_page(ui):
