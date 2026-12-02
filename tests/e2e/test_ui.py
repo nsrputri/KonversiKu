@@ -462,29 +462,41 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
 
 
 def test_history_folders_match_the_download_format(ui):
+    from konversiku.registry import MEDIA_TYPES
+
     view = ui(width=320)
-    formats = [
-        ("docx", "word"), ("pdf", "pdf"), ("html", "html"), ("csv", "sheet"), ("tsv", "sheet"),
-    ]
+    sources = {
+        "txt": "docx", "docx": "txt", "pdf": "txt", "html": "txt",
+        "md": "txt", "rtf": "txt", "rst": "txt", "tex": "txt",
+        "csv": "json", "tsv": "csv", "json": "csv", "yaml": "json", "xml": "json",
+    }
+    assert sources.keys() == MEDIA_TYPES.keys()
     records = [
-        {"kode": f"{number:043d}", "nama": f"tugas-{target}.txt",
-         "source": "txt", "target": target, "dibuat": ""}
-        for number, (target, _) in enumerate(formats)
+        {"kode": f"{number:043d}", "nama": f"tugas-{target}.{source}",
+         "source": source, "target": target, "dibuat": ""}
+        for number, (target, source) in enumerate(sources.items())
     ]
     view.page.evaluate("([key, records]) => localStorage.setItem(key, JSON.stringify(records))",
                        [STORE, records])
     view.page.route("**/api/jobs/status", lambda route: route.fulfill(json={"status": "expired"}))
     view.history()
 
-    for target, tone in formats:
-        folder = view.page.locator("#jobList li").filter(has_text=f"tugas-{target}.txt")
-        assert folder.get_attribute("data-tone") == tone
-        decoration = folder.locator(".folder-front > .folder-decoration")
+    motifs = set()
+    for target in sources:
+        decoration = view.page.locator(f'[data-format="{target}"] .folder-front > .folder-decoration')
         assert decoration.get_attribute("aria-hidden") == "true"
-        assert decoration.evaluate("el => getComputedStyle(el).backgroundImage") != "none"
+        motif = decoration.evaluate("""el => [
+            getComputedStyle(el).backgroundImage,
+            getComputedStyle(el, '::before').content,
+            getComputedStyle(el, '::after').content,
+        ]""")
+        assert motif[0] != "none"
         if target == "pdf":
-            assert decoration.evaluate("el => getComputedStyle(el, '::before').content") == '"PDF"'
-    for width, columns in ((320, 1), (850, 3), (1120, 4)):
+            assert motif[1] == '"PDF"'
+        motifs.add(tuple(motif))
+    assert len(motifs) == len(sources)
+
+    for width, columns in ((320, 1), (560, 2), (850, 3), (1120, 3), (1440, 3)):
         view.page.set_viewport_size({"width": width, "height": 900})
         assert view.page.locator(".folder-grid").evaluate(
             "grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length"

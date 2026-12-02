@@ -55,10 +55,6 @@ const list = $('jobList');
 const cards = new Map();
 const labels = {memuat:'Memeriksa',queued:'Menunggu',processing:'Diproses',success:'Selesai',
                 failed:'Gagal',expired:'Kedaluwarsa',hilang:'Tidak ditemukan'};
-const folderTones = new Map(Object.entries({
-  docx:'word', pdf:'pdf', html:'html', csv:'sheet', tsv:'sheet',
-  json:'aqua', yaml:'aqua', xml:'aqua', md:'gold', rtf:'gold', rst:'gold', tex:'gold',
-}));
 const dates = new Intl.DateTimeFormat('id-ID', {dateStyle:'medium',timeStyle:'short'});
 let jobs = [];
 const loadError = 'Status gagal dimuat. Mencoba lagi…';
@@ -91,7 +87,7 @@ function updateCard(job) {
 function createCard(job) {
   const card = $('folderCard').content.firstElementChild.cloneNode(true);
   const name = job.nama || 'Hasil dari kode tugas';
-  card.dataset.tone = folderTones.get(job.target) ?? 'blue';
+  card.dataset.format = job.target;
   card.querySelector('h2').textContent = name;
   card.querySelector('.formats').textContent = (job.source + ' → ' + job.target).toUpperCase();
   const get = card.querySelector('.get');
