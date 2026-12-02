@@ -31,13 +31,13 @@ button:disabled{cursor:not-allowed;opacity:.65}
 .history-empty h2{font-size:18px;margin:0 0 14px}
 
 .folder-grid{list-style:none;margin:24px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,224px),1fr));gap:24px 18px}
-.folder{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;padding-top:36px;filter:drop-shadow(0 8px 9px #142d4926);--tab:#42b6e2;--shade:#115475;--deep:#103b53;--paper:#d8f2ff}
-.folder[data-tone=word]{--tab:#62a8ff;--shade:#255899;--deep:#153464;--paper:#deecff}
-.folder[data-tone=pdf]{--tab:#fa7d71;--shade:#a63236;--deep:#672127;--paper:#ffe7e3}
-.folder[data-tone=html]{--tab:#ff9b55;--shade:#89451d;--deep:#583016;--paper:#fff1dd}
-.folder[data-tone=sheet]{--tab:#47c98a;--shade:#17664b;--deep:#12472f;--paper:#d9f6e7}
-.folder[data-tone=aqua]{--tab:#50c6d3;--shade:#146275;--deep:#104953;--paper:#dcf8f6}
-.folder[data-tone=gold]{--tab:#efbb3f;--shade:#78521b;--deep:#573917;--paper:#fff2c9}
+.folder{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;padding-top:36px;filter:drop-shadow(0 8px 9px #142d4926);--tab:#bce3f5;--shade:#a5cee5;--deep:#103b53;--paper:#edf8ff}
+.folder[data-tone=word]{--tab:#c7dcff;--shade:#acc8ef;--deep:#153464;--paper:#eff5ff}
+.folder[data-tone=pdf]{--tab:#ffd2c8;--shade:#efb9b4;--deep:#672127;--paper:#fff2ef}
+.folder[data-tone=html]{--tab:#ffe0c1;--shade:#f3c9a8;--deep:#583016;--paper:#fff5e7}
+.folder[data-tone=sheet]{--tab:#cbeede;--shade:#b3dcc9;--deep:#12472f;--paper:#effaf4}
+.folder[data-tone=aqua]{--tab:#c4eced;--shade:#aad8db;--deep:#104953;--paper:#eef9fa}
+.folder[data-tone=gold]{--tab:#ffedbe;--shade:#ebd7a0;--deep:#573917;--paper:#fff8e3}
 .folder::before,.folder::after{content:"";position:absolute;z-index:-2}
 .folder::before{inset:18px 0 0;border-radius:14px 19px 22px 22px;background:linear-gradient(146deg,var(--tab),var(--shade) 115%)}
 .folder::after{top:0;left:0;width:44%;height:32px;border-radius:13px 23px 0 0;background:var(--tab)}
@@ -53,11 +53,11 @@ button:disabled{cursor:not-allowed;opacity:.65}
 }
 .folder-front{
   position:relative;display:flex;flex:1;flex-direction:column;min-width:0;
-  border:1px solid #ffffff60;border-bottom-color:#13264066;border-radius:16px 16px 22px 22px;
-  background:linear-gradient(180deg,#ffffff46,#ffffff19 23px,#ffffff08 42px,var(--shade) 84px,var(--shade) 86%,var(--deep) 128%);
+  border:1px solid #ffffff60;border-bottom-color:#13264038;border-radius:16px 16px 22px 22px;
+  background:linear-gradient(180deg,#ffffff46,#ffffff19 23px,#ffffff08 42px,var(--shade) 84px,var(--shade) 86%,var(--tab) 144%);
   box-shadow:inset 0 1px #ffffff40,inset 0 -2px #13264029;
 }
-.folder-info{flex:1;min-width:0;padding:47px 12px 9px;color:#fff}
+.folder-info{flex:1;min-width:0;padding:47px 12px 9px;color:var(--deep)}
 .folder-art{position:absolute;z-index:-1;inset:12px 0 auto;height:72px;display:grid;place-items:center;transform:scale(.78)}
 .folder-art::before,.folder-mark{grid-area:1/1}
 .folder-art::before{content:"";width:88px;height:68px;border:1px solid #ffffff80;border-radius:7px;background:repeating-linear-gradient(#18405b3b 0 2px,#fff0 2px 10px) center / 68% 56% no-repeat,linear-gradient(135deg,#fff,var(--paper));box-shadow:0 6px 11px #13264040;transform:rotate(-6deg)}
@@ -73,11 +73,11 @@ button:disabled{cursor:not-allowed;opacity:.65}
 .folder-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:11px;font-weight:700;overflow-wrap:anywhere}
 .formats,.job-state{padding:1px 6px;border-radius:5px;background:var(--paper);color:var(--deep)}
 .folder-info h2{margin:6px 0 0;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
-.job-detail{margin:4px 0 0;color:#fff;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.job-detail{margin:4px 0 0;color:inherit;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .folder-tools{display:flex;gap:4px;flex-wrap:wrap;padding:4px 8px 6px;border-top:1px solid #ffffff32}
-.folder-tools button{min-width:44px;padding-inline:7px;border-color:transparent;background:transparent;color:#fff;font-size:13px}
-.folder-tools button:hover{background:#ffffff22}
-.folder-tools button:focus-visible{outline-color:#fff;outline-offset:2px}
+.folder-tools button{min-width:44px;padding-inline:7px;border-color:transparent;background:transparent;color:var(--deep);font-size:13px}
+.folder-tools button:hover{background:#ffffff65}
+.folder-tools button:focus-visible{outline-color:var(--deep);outline-offset:2px}
 .folder-tools .get{background:var(--paper);color:var(--deep)}
 .folder-tools .get:hover{background:#fff}
 @media(max-width:580px){.codeform label{flex-basis:100%}}
