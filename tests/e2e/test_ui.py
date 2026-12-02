@@ -224,12 +224,22 @@ def test_initial_wheel_visible(ui):
     assert view.page.get_by_role("link", name="Riwayat", exact=True).is_visible()
     view.shot("01_awal_1024")
     view.page.click("#help summary")
-    help_text = view.page.text_content("#help")
-    assert "MD (Markdown) ke TXT, RTF, HTML, RST, TEX, DOCX, PDF" in help_text
-    assert "CSV ke TSV, JSON, YAML, XML" in help_text and "CSV (CSV)" not in help_text
-    assert "kode tugas" in help_text and "24 jam" in help_text
-    assert "sinkron" not in help_text
+    summary = view.page.text_content("#help")
+    assert "kode tugas" in summary and "24 jam" in summary
+    assert "CSV ke TSV" not in summary
+    open_guide = view.page.get_by_role("button", name="Panduan lengkap")
+    guide = view.page.get_by_role("dialog", name="Panduan lengkap")
+    assert guide.is_hidden()
+    open_guide.press("Enter")
+    guide.wait_for()
+    guide_text = guide.text_content()
+    assert "MD (Markdown) ke " in guide_text
+    assert "CSV ke TSV, JSON, YAML, XML" in guide_text and "CSV (CSV)" not in guide_text
+    assert "sinkron" not in guide_text
     view.shot("02_bantuan")
+    view.page.keyboard.press("Escape")
+    guide.wait_for(state="hidden")
+    assert open_guide.evaluate("el => el === document.activeElement")
 
 
 def test_markdown_two_targets_from_same_input(ui):
@@ -241,7 +251,7 @@ def test_markdown_two_targets_from_same_input(ui):
     data, name = view.convert_and_download()
     assert name == "catatan_hasil.html" and "Judul Utama" in text_of("html", data)
     view.page.click('#targets [data-format="pdf"]')
-    assert "LibreOffice" in view.notes()          # peringatan terlihat sebelum konversi
+    assert "LibreOffice" in view.notes()
     data, name = view.convert_and_download()
     assert name == "catatan_hasil.pdf" and "Judul Utama" in text_of("pdf", data)
     view.shot("03_md_ke_pdf")
@@ -424,6 +434,13 @@ def test_formula_guard_checkbox(ui):
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "'=1+1"
     view.page.click("#help summary")
+    view.page.get_by_role("button", name="Panduan lengkap").click()
+    guide = view.page.get_by_role("dialog", name="Panduan lengkap")
+    assert guide.locator("#notes").is_visible()
+    assert "Pengaman formula" in guide.locator("#notes").inner_text()
+    guide.get_by_role("button", name="Tutup", exact=True).click()
+    assert view.page.locator('#targets [data-format="csv"]').get_attribute("aria-pressed") == "true"
+    assert view.page.locator("#fileList .download").is_visible()
     view.page.uncheck("#guard")
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "=1+1"
@@ -461,7 +478,7 @@ def test_disabled_pairs_explain_reason(ui, server):
     view.page.keyboard.press("Enter")
     assert "LibreOffice" in view.status()
     assert view.page.is_disabled("#convert")
-    assert "LibreOffice" in view.page.text_content("#help")
+    assert "LibreOffice" in view.page.text_content("#guide")
     view.shot("04_pasangan_nonaktif")
 
 
@@ -554,7 +571,7 @@ def test_close_browser_then_download_with_code_in_new_context(ui):
     first.page.click('#targets [data-format="json"]')
     kode = first.submit()
     assert len(kode) == 43
-    assert "boleh ditutup" in first.page.text_content("#help")
+    assert "boleh ditutup" in first.page.text_content("#guide")
     first.context.grant_permissions(["clipboard-read", "clipboard-write"])
     first.page.click("#fileList .file-copy")
     first.page.wait_for_function("document.querySelector('#fileList .file-feedback').textContent === 'Kode tugas disalin.'")

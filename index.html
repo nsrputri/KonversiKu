@@ -95,9 +95,21 @@
 .file-list:not(.multiple) .actions{margin-top:8px}
 #help{max-width:640px;margin:6px auto 0;padding:0 16px;font-size:14px}
 #help summary{cursor:pointer;line-height:44px;list-style-position:inside;text-align:center;color:var(--accent);font-weight:650;border-radius:8px}
-#help ul{padding-left:18px;margin:8px 0}
-#help li,#filename{color:var(--muted);overflow-wrap:anywhere}
-#help h3{font-size:14px;margin:12px 0 0}
+.help-brief{text-align:center;margin-bottom:8px}
+#guide{
+ width:min(700px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;
+ border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);font-size:14px;
+}
+#guide[open]{display:flex;flex-direction:column}
+#guide::backdrop{background:#20354a70}
+.guide-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.guide-head h2{margin:0;font-size:clamp(18px,4vw,22px);line-height:1.2}
+.guide-body{overflow:auto;overscroll-behavior:contain;padding:0 16px 16px}
+.guide-body:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.guide-body h3{font-size:16px;margin:16px 0 4px}
+.guide-body h4{font-size:14px;margin:12px 0 0}
+.guide-body ul{padding-left:18px;margin:4px 0 8px}
+.guide-body li,#filename{color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:380px){.zone{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.zone,.choice{transition:none}}
 </style></head>
@@ -126,15 +138,35 @@
 </section>
 <details id="help"><summary>Bantuan &amp; batasan</summary>
 <p id="filename" hidden></p>
-<ul id="notes" aria-label="Catatan format" hidden></ul>
 <label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
-<div id="matrix"><p>Memuat…</p></div>
-<p id="limitsText">Batas ukuran tergantung format. Teks harus UTF-8.</p>
-<p>Pilih beberapa file yang memiliki format hasil yang sama untuk dikonversi sekaligus. Batas ukuran berlaku per file. Setelah semua unggahan selesai, halaman boleh ditutup. Gunakan kode tugas masing-masing file untuk mengunduh hasil di sesi atau perangkat lain. File asli dihapus begitu konversi selesai atau gagal; hasil dihapus otomatis 24 jam setelah selesai. Kode yang hilang tidak bisa dipulihkan karena tidak ada akun. Unggahan yang terputus harus diulang. Hindari dokumen rahasia.</p>
-<p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
+<div class="help-brief">
+<p>Batas ukuran berlaku per file. Simpan kode tugas untuk mengunduh hasil selama 24 jam sejak konversi selesai.</p>
+<button id="openGuide" type="button" aria-haspopup="dialog">Panduan lengkap</button>
+</div>
 </details>
 </div>
 </main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="guide-head">
+<h2 id="guideTitle">Panduan lengkap</h2>
+<form method="dialog"><button type="submit" autofocus>Tutup</button></form>
+</div>
+<div class="guide-body" role="region" aria-label="Isi panduan" tabindex="0">
+<section id="formatNotes" hidden>
+<h3>Catatan konversi ini</h3>
+<ul id="notes"></ul>
+</section>
+<h3>Format konversi</h3>
+<div id="matrix"><p>Memuat format…</p></div>
+<h3>Batas file</h3>
+<p id="limitsText">Batas ukuran tergantung format. Teks harus UTF-8.</p>
+<h3>Kode tugas dan masa simpan</h3>
+<p>Pilih format hasil yang didukung semua file yang ingin dikonversi sekaligus. Setelah semua unggahan selesai, halaman boleh ditutup. Gunakan kode tugas setiap file di Riwayat untuk mengunduh hasil dari sesi atau perangkat lain.</p>
+<p>File asli dihapus begitu konversi selesai atau gagal. Hasil dihapus otomatis 24 jam setelah selesai. Simpan tiap kode karena kode yang hilang tidak bisa dipulihkan. Ulangi unggahan yang terputus. Hindari mengunggah dokumen rahasia.</p>
+<h3>Ketentuan konversi</h3>
+<p>Hasil HTML selalu diunduh, tidak ditampilkan. Gambar dan resource luar tidak pernah diambil dari URL atau file lokal. PDF hasil pindai ditolak karena belum ada OCR. Jenis file dicek dari isinya sejauh formatnya memungkinkan; TXT, Markdown, dan LaTeX tidak selalu bisa dibedakan.</p>
+</div>
+</dialog>
 <template id="fileResult">
 <li hidden>
 <p class="file-name" hidden></p>
@@ -161,7 +193,10 @@ const refresh=watchJobs(()=>selected.map(entry=>entry.job).filter(Boolean),updat
  const entry=selected.find(item=>item.job===job);
  if(entry)entry.state.textContent='Status gagal dimuat. Mencoba lagi…';
 });
-const ready=fetch('/api/formats',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{api=data;setup();}).catch(()=>message('Format gagal dimuat. Muat ulang halaman.'));
+const ready=fetch('/api/formats',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{api=data;setup();}).catch(()=>{
+ const error='Format gagal dimuat. Muat ulang halaman.';
+ message(error);$('matrix').textContent=error;
+});
 function message(text){$('status').textContent=text;}
 function short(fmt){return String(fmt).toUpperCase();}
 function long(fmt){return (api&&api.labels[fmt])||short(fmt);}
@@ -177,7 +212,7 @@ function setup(){
  $('hint').textContent='Tarik file ke lingkaran · maks. '+mib(api.limits.max_upload_bytes)+', tergantung format';
  const box=$('matrix');box.replaceChildren();
  for(const [group,members] of Object.entries(api.groups)){
-  const title=document.createElement('h3');title.textContent=group;box.append(title);
+  const title=document.createElement('h4');title.textContent=group;box.append(title);
   const list=document.createElement('ul');
   for(const src of members){
    const li=document.createElement('li');
@@ -298,7 +333,7 @@ function updateNotes(){
 function renderNotes(list){
  const box=$('notes');box.replaceChildren();
  for(const text of list){const li=document.createElement('li');li.textContent=text;box.append(li);}
- box.hidden=!list.length;
+ $('formatNotes').hidden=!list.length;
 }
 function makeButton(glyph,text,label){
  const b=document.createElement('button');
@@ -426,6 +461,7 @@ $('pick').onclick=()=>{if(!busy)$('fileInput').click();};
 $('fileInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';await ready;if(!busy)choose(files);};
 $('convert').onclick=convert;
 $('guard').onchange=()=>{clearResults();updateNotes();updateConvert();};
+$('openGuide').onclick=()=>$('guide').showModal();
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('dragging');});
 $('dropzone').addEventListener('dragenter',e=>{e.preventDefault();if(!busy)$('dropzone').classList.add('dragging');});
