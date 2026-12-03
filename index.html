@@ -96,6 +96,7 @@
 #help{max-width:640px;margin:6px auto 0;padding:0 16px;font-size:14px}
 #help summary{cursor:pointer;line-height:44px;list-style-position:inside;text-align:center;color:var(--accent);font-weight:650;border-radius:8px}
 .help-brief{text-align:center;margin-bottom:8px}
+#openGuide{min-height:24px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px}
 #guide{
  width:min(700px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;
  border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);font-size:14px;
@@ -141,7 +142,7 @@
 <label id="guardField" class="check" hidden><input id="guard" type="checkbox" checked><span>Amankan sel formula: awali sel =, +, -, @ dengan '</span></label>
 <div class="help-brief">
 <p>Batas ukuran berlaku per file. Simpan kode tugas untuk mengunduh hasil selama 24 jam sejak konversi selesai.</p>
-<button id="openGuide" type="button" aria-haspopup="dialog">Panduan lengkap</button>
+<p>Untuk panduan lengkap <button id="openGuide" type="button" aria-haspopup="dialog" aria-label="klik disini untuk panduan lengkap">klik disini</button></p>
 </div>
 </details>
 </div>

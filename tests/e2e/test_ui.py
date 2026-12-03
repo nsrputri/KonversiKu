@@ -227,7 +227,9 @@ def test_initial_wheel_visible(ui):
     summary = view.page.text_content("#help")
     assert "kode tugas" in summary and "24 jam" in summary
     assert "CSV ke TSV" not in summary
-    open_guide = view.page.get_by_role("button", name="Panduan lengkap")
+    assert "Untuk panduan lengkap klik disini" in summary
+    open_guide = view.page.get_by_role("button", name="klik disini untuk panduan lengkap")
+    assert open_guide.evaluate("el => getComputedStyle(el).textDecorationLine === 'underline'")
     guide = view.page.get_by_role("dialog", name="Panduan lengkap")
     assert guide.is_hidden()
     open_guide.press("Enter")
@@ -434,7 +436,7 @@ def test_formula_guard_checkbox(ui):
     data, _ = view.convert_and_download()
     assert data.decode().splitlines()[1] == "'=1+1"
     view.page.click("#help summary")
-    view.page.get_by_role("button", name="Panduan lengkap").click()
+    view.page.get_by_role("button", name="klik disini untuk panduan lengkap").click()
     guide = view.page.get_by_role("dialog", name="Panduan lengkap")
     assert guide.locator("#notes").is_visible()
     assert "Pengaman formula" in guide.locator("#notes").inner_text()
