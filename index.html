@@ -88,10 +88,16 @@
 .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
 .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding-inline:12px}
 .file-list{list-style:none;margin:0;padding:0}
-.file-list.multiple{display:grid;gap:8px;max-width:640px;margin:12px auto 0;padding-inline:16px}
-.multiple li{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center;overflow-wrap:anywhere}
-.file-name{margin:0;color:var(--ink);font-weight:650}
-.multiple .file-state:not(:empty){margin:2px 0 8px;color:var(--muted);font-size:13px}
+.file-list.multiple{display:grid;gap:8px;max-width:720px;margin:12px auto 0;padding-inline:16px}
+.multiple li{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;
+ padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+}
+.file-name{margin:0;color:var(--ink);font-weight:650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.multiple .actions{grid-area:1 / 2;flex-wrap:nowrap;padding:0}
+.multiple .actions button{padding-inline:8px;white-space:nowrap}
+.multiple .status{grid-column:1 / -1}
+.multiple .file-state:not(:empty){margin:4px 0 0;color:var(--muted);font-size:13px}
 .file-list:not(.multiple) .actions{margin-top:8px}
 #help{max-width:640px;margin:6px auto 0;padding:0 16px;font-size:14px}
 #help summary{cursor:pointer;line-height:44px;list-style-position:inside;text-align:center;color:var(--accent);font-weight:650;border-radius:8px}
@@ -236,6 +242,7 @@ function createEntry({file,source},multiple){
  const row=$('fileResult').content.firstElementChild.cloneNode(true);
  const name=row.querySelector('.file-name');
  name.textContent=file.name;
+ name.title=file.name;
  name.hidden=!multiple;
  const entry={file,source,row,multiple,job:null,error:'',
   state:row.querySelector('.file-state'),feedback:row.querySelector('.file-feedback'),
@@ -245,7 +252,10 @@ function createEntry({file,source},multiple){
   const job=entry.job;
   if(job)copyCode(job.kode,text=>{if(entry.job===job)entry.feedback.textContent=text;});
  };
- if(multiple)entry.copy.setAttribute('aria-label','Salin kode tugas '+file.name);
+ if(multiple){
+  entry.copy.textContent='Salin kode';
+  entry.copy.setAttribute('aria-label','Salin kode tugas '+file.name);
+ }
  fileList.append(row);
  renderEntry(entry);
  return entry;
@@ -259,7 +269,7 @@ function renderEntry(entry){
   failed:'Konversi gagal.',expired:'Hasil sudah kedaluwarsa dan dihapus.',hilang:'Hasil tidak ditemukan.',
  };
  entry.row.hidden=!entry.multiple&&!job&&!entry.error;
- entry.state.classList.toggle('announce-only',!entry.multiple&&!entry.error&&state==='success');
+ entry.state.classList.toggle('announce-only',!entry.error&&state==='success');
  entry.state.textContent=entry.error||job?.pesan||texts[state]||'';
  entry.copy.hidden=!job;
  entry.download.hidden=state!=='success';

@@ -300,7 +300,7 @@ def test_batch_retries_only_failed_upload_and_filters_history(ui):
             const data = new DataTransfer();
             data.items.add(new File(['nama\nAri\n'], 'pertama.csv'));
             data.items.add(new File(['nama\nBudi\n'], 'kedua.tsv'));
-            data.items.add(new File(['nama\nCici\n'], 'ketiga.csv'));
+            data.items.add(new File(['nama\nCici\n'], 'laporan konversi dengan nama dokumen panjang (3).csv'));
             return data;
         }""")
     view.page.dispatch_event("#dropzone", "drop", {"dataTransfer": handle})
@@ -333,6 +333,14 @@ def test_batch_retries_only_failed_upload_and_filters_history(ui):
     view.page.click("#convert")
     for row in rows.all():
         row.locator(".download").wait_for()
+        name = row.locator(".file-name").bounding_box()
+        download = row.locator(".download").bounding_box()
+        copy = row.locator(".file-copy").bounding_box()
+        assert name["x"] + name["width"] <= download["x"] < copy["x"]
+        assert download["y"] == pytest.approx(copy["y"], abs=1)
+        assert download["y"] <= name["y"] < download["y"] + download["height"]
+        assert row.locator(".file-state.announce-only").count() == 1
+    assert view.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert len(calls) == 4 and "source=tsv" in calls[2] and "source=csv" in calls[3]
 
     no_file = view.page.evaluate_handle("""() => {
